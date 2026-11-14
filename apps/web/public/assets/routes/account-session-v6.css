@@ -37,7 +37,7 @@ html[data-product-surface="production"] body #app #main .q-v6-capability-card st
 html[data-product-surface="production"] body #app #main .q-v6-capability-card strong{margin:12px 0 6px;font-size:14px}
 html[data-product-surface="production"] body #app #main .q-v6-capability-card small{min-height:38px;color:var(--q-text-muted,#a8acb6);font-size:14px;line-height:1.55}
 html[data-product-surface="production"] body #app #main .q-v6-capability-card .q-status{margin-top:12px}
-html[data-product-surface="production"] body #app #main .q-v6-capability-icon{width:28px;height:28px;border-radius:0;display:grid;place-items:center;background:rgba(var(--account-wine),.22);color:var(--q-accent);font:700 14px/1 var(--q-font-mono,monospace)}
+html[data-product-surface="production"] body #app #main .q-v6-capability-icon{width:28px;height:28px;border-radius:0;display:grid;place-items:center;background:rgba(var(--account-wine),.22);color:var(--q-text);font:700 14px/1 var(--q-font-mono,monospace)}
 @media(max-width:960px){
 html[data-product-surface="production"] body #app #main .q-v6-account-hero,html[data-product-surface="production"] body #app #main .q-v6-profile-layout{grid-template-columns:1fr}
 html[data-product-surface="production"] body #app #main .q-v6-account-lower{grid-template-columns:1fr}}@media(max-width:620px){
