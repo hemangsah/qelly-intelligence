@@ -115,7 +115,7 @@ html[data-production-system="v8"] #main :where(
   .q-panel,.q-it-provider,.q-it-news-grid article,.q-category-card,.q-venue-card,.q-dex-card,
   .q-provider-card,.q-research-card,.q-notification-card,.q-persona-card,.q-market-pulse-card,
   .q-feature-card,.q-calculator-card,.q-saved-card
-):not(.q-motion-item):hover:not(:where(.q-mt5-route *)):not(:where(.q-v7-public-market *)):not(:where(.q-cv-page *)):not(:where(.q-dpg-page *)):not(:where(.q-auth-page,.q-auth-page *)):not(:where(.q-cc-page *)):not(:where(.q-verify-page,.q-verify-page *)):not(:where(.q-chat-workspace, .q-chat-workspace *)){
+):not(.q-motion-item):hover:not(:where(.q-v6-account-page,.q-v6-account-page *)):not(:where(.q-mt5-route *)):not(:where(.q-v7-public-market *)):not(:where(.q-cv-page *)):not(:where(.q-dpg-page *)):not(:where(.q-auth-page,.q-auth-page *)):not(:where(.q-cc-page *)):not(:where(.q-verify-page,.q-verify-page *)):not(:where(.q-chat-workspace, .q-chat-workspace *)){
   transform:translateY(-3px);
   border-color:color-mix(in srgb,var(--q-accent) 38%,var(--q-border))!important;
   box-shadow:var(--q-modern-shadow-hover)!important;
@@ -277,7 +277,7 @@ html[data-production-system="v8"] body #app :where(
   border-radius:var(--q-modern-radius-lg)!important;
   overflow:hidden;
 }
-html[data-production-system="v8"] body #app :where(.q-setting,.q-query-boundary):not(:where(.q-v7-public-market *)){
+html[data-production-system="v8"] body #app :where(.q-setting,.q-query-boundary):not(:where(.q-v7-public-market *)):not(:where(.q-v6-account-page,.q-v6-account-page *)){
   border-radius:var(--q-modern-radius-md)!important;
   transition:transform var(--q-modern-fast) var(--q-modern-ease),border-color var(--q-modern-fast) ease,box-shadow var(--q-modern-fast) ease!important;
 }
@@ -290,7 +290,7 @@ html[data-production-system="v8"] body #app .q-product-account{
   transition:transform var(--q-modern-fast) var(--q-modern-ease),box-shadow var(--q-modern-fast) ease,background-color var(--q-modern-fast) ease!important;
 }
 @media(hover:hover) and (pointer:fine){
-  html[data-production-system="v8"] body #app :where(.q-setting,.q-query-boundary):hover:not(:where(.q-v7-public-market *)){
+  html[data-production-system="v8"] body #app :where(.q-setting,.q-query-boundary):hover:not(:where(.q-v7-public-market *)):not(:where(.q-v6-account-page,.q-v6-account-page *)){
     transform:translateY(-2px)!important;
     border-color:color-mix(in srgb,var(--q-accent) 40%,var(--q-border))!important;
     box-shadow:0 14px 32px color-mix(in srgb,#000 18%,transparent)!important;

@@ -292,13 +292,13 @@ body {
   letter-spacing:-.055em;margin:8px 0 14px;max-width:940px;
 }
 .q-page-head p {color:rgba(255,255,255,.72);font-size:14px;line-height:1.7;max-width:840px}
-.q-page-head .q-eyebrow {color:#f7b5cc!important;font-size:10px!important;letter-spacing:.21em}
+.q-page-head .q-eyebrow:not(:where(.q-v6-account-page,.q-v6-account-page *)) {color:#f7b5cc!important;font-size:10px!important;letter-spacing:.21em}
 .q-page-head .q-button--primary {background:#fff;color:var(--q-chrome);border-color:#fff;box-shadow:0 16px 36px rgba(0,0,0,.22)}
 .q-page-head .q-button--primary:hover {background:#fff;transform:translateY(-3px) scale(1.02)}
 .q-page-head .q-button--ghost,.q-page-head .q-button--secondary {color:#fff;border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.07)}
 .q-page-head .q-button--ghost:hover,.q-page-head .q-button--secondary:hover {background:rgba(255,255,255,.15);border-color:#fff}
 .q-page-actions {gap:10px}
-.q-eyebrow {font:800 10px/1 var(--q-font-display);letter-spacing:.2em}
+.q-eyebrow:not(:where(.q-v6-account-page,.q-v6-account-page *)) {font:800 10px/1 var(--q-font-display);letter-spacing:.2em}
 
 /* buttons */
 .q-button {
