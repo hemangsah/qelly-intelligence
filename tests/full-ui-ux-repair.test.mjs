@@ -119,11 +119,13 @@ test('route fallbacks keep URL ownership truthful and dynamic metadata readable'
   assert.match(runtime, /document\.querySelectorAll\('link\[rel="stylesheet"\]'\)/);
   assert.match(runtime, /size<12\)smallText\.push\(element\)/);
   assert.match(runtime, /for\(const element of smallText\)element\.classList\.add\('q-v8-text-floor'\)/);
-  assert.ok(convergence.includes(".q-v8-text-floor:not(.sr-only):not(:where(.q-v6-account-page .q-page-head p,.q-v6-account-page .q-panel-head p)):not(:where(.q-dpg-hero__actions *)){font-size:12px!important"));
+  assert.ok(convergence.includes(".q-v8-text-floor:not(.sr-only):not(:where(.q-v6-account-page .q-page-head p,.q-v6-account-page .q-panel-head p)):not(:where(.q-dpg-hero__actions *)):not(:where(.q-v6-account-page,.q-v6-account-page *)){font-size:12px!important"));
 
   assert.match(convergence, /q-v8-technical-identifiers>summary\{min-height:44px!important/);
   assert.match(convergence, /\.q-filter-chip\{min-width:44px!important/);
   assert.match(convergence, /q-v53-strategy-tools \.q-verify-upload-card code\)\{font-size:12px!important/);
+  const ownedAccount = await read('apps/web/public/assets/routes/account-session-v6.css');
+  assert.ok(ownedAccount.includes('.q-setting>span,.q-setting,.q-panel-head){border:0;border-radius:0;box-shadow:none;font-size:14px}'));
   assert.match(index, /qelly-route-repairs\.css" data-qelly-route-repairs="true"/);
   assert.match(index, /qelly-route-convergence\.css" data-qelly-route-convergence="true"/);
 });
@@ -181,7 +183,7 @@ test('legacy production polish remains loaded and motion-safe outside source-own
   assert.match(css, /q-v53-lock-contextbar\{[\s\S]*border-radius:var\(--q-modern-radius-md\)!important/);
   assert.match(css, /q-v53-lock-shell-nav a:hover[\s\S]*transform:translateX\(3px\)!important/);
   assert.match(css, /q-v7-boundary-ribbon,[\s\S]*q-v6-market-boundary[\s\S]*border-radius:var\(--q-modern-radius-lg\)!important/);
-  assert.match(css, /\.q-setting,\.q-query-boundary\):not\(:where\(\.q-v7-public-market \*\)\)\{[\s\S]*border-radius:var\(--q-modern-radius-md\)!important/);
+  assert.match(css, /\.q-setting,\.q-query-boundary\):not\(:where\(\.q-v7-public-market \*\)\)\:not\(:where\(\.q-v6-account-page,\.q-v6-account-page \*\)\)\{[\s\S]*border-radius:var\(--q-modern-radius-md\)!important/);
   assert.match(css, /Modular designer layer:[\s\S]*radial-gradient\(900px 520px/);
   assert.match(css, /q-page-head,.q-it-hero,[\s\S]*border-radius:var\(--q-modern-radius-xl\)!important/);
   assert.match(css, /q-v7-rate-grid,.q-provider-grid,[\s\S]*grid-template-columns:repeat\(auto-fit/);
