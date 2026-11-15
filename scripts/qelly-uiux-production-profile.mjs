@@ -36,7 +36,7 @@ try{
  for(let repetition=1;repetition<=5;repetition++){
   await measure('source-search-'+repetition,()=>page.getByRole('searchbox',{name:'Find source',exact:true}).fill('no-source-diagnostic-179'),()=>page.waitForFunction(()=>document.querySelector('[data-dex-count]').textContent==='0'));
   await measure('reset-search-'+repetition,()=>page.locator('[data-dex-reset]').click(),()=>page.waitForFunction(()=>document.querySelector('[data-dex-count]').textContent==='13'));
-  await measure('integration-gate-'+repetition,()=>page.locator('[data-dex-stage]').selectOption('rights-review'),()=>page.waitForFunction(()=>document.querySelector('[data-dex-count]').textContent==='3'));
+  await measure('integration-gate-'+repetition,async()=>{const gate=page.locator('[data-dex-stage]');await gate.press('Home');await gate.press('ArrowDown');await gate.press('Enter');},()=>page.waitForFunction(()=>document.querySelector('[data-dex-count]').textContent==='3'));
   await measure('reset-gate-'+repetition,()=>page.locator('[data-dex-reset]').click(),()=>page.waitForFunction(()=>document.querySelector('[data-dex-count]').textContent==='13'));
   await measure('check-evidence-'+repetition,()=>page.getByLabel('Chain and network',{exact:true}).check(),()=>page.waitForFunction(()=>document.querySelector('[data-dex-progress]').textContent.includes('1 / 12')));
   await measure('clear-brief-'+repetition,()=>page.locator('[data-dex-clear]').click(),()=>page.waitForFunction(()=>document.querySelector('[data-dex-progress]').textContent.includes('0 / 12')));
