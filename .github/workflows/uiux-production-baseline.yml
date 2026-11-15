@@ -1,4 +1,4 @@
-name: Production DEX Interaction and Memory Diagnostic
+name: Production DEX Retained Memory Saturation Diagnostic
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        appearance: [dark, light]
-        width: [1440, 390]
+        appearance: [dark]
+        width: [1440]
     env:
       QELLY_UIUX_BASE_SHA: ${{ inputs.production_sha }}
       QELLY_UIUX_APPEARANCE: ${{ matrix.appearance }}
