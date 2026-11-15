@@ -45,7 +45,7 @@ try{
   await measure('close-comparison-'+repetition,()=>summary.click(),()=>page.waitForFunction(()=>!document.querySelector('[data-dex-comparison]').open));
  }
  // Same-document router exits exercise module cleanup; full page reloads would hide retained references.
- const ownedNavigate=async route=>{await page.getByRole('button',{name:'Show all Qelly features',exact:true}).click();await page.locator('#q-feature-navigation a[href="#/'+route+'"]').click();await ready(route);};
+ const ownedNavigate=async route=>{const toggle=page.getByRole('button',{name:/^(Show|Hide) all Qelly features$/});assert.equal(await toggle.count(),1);if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await page.locator('#q-feature-navigation a[href="#/'+route+'"]').click();await ready(route);};
  for(let cycle=0;cycle<12;cycle++){
   await ownedNavigate('about-qelly');await ownedNavigate('dex-discovery');
   assert.equal(await page.locator('[data-dex-compare-source]').count(),13);
