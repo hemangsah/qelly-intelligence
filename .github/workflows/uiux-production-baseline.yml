@@ -1,4 +1,4 @@
-name: Private Release Asset Read-Only Storage Probe
+name: Private Release ZIP Publication and Read-Only Verification Probe
 on:
   workflow_dispatch:
     inputs:
@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 jobs:
-  read-private-evidence:
+  publish-synthetic-bundle:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.publish.outputs.release_id }}
+      asset_id: ${{ steps.publish.outputs.asset_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -18,14 +23,33 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '22'
-      - name: Guard exact diagnostic head and production source
-        env:
-          SOURCE: ${{ inputs.production_sha }}
+      - name: Guard exact manually dispatched diagnostic source
         run: |
-          test "$SOURCE" = '2f43f258e425dc18135332429f3f5bcff3af6bf2'
+          test "$GITHUB_EVENT_NAME" = 'workflow_dispatch'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Independently retrieve private receipt using only read permissions
+      - name: Publish only a synthetic diagnostic bundle
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_PRODUCTION_SHA: ${{ inputs.production_sha }}
-        run: node scripts/qelly-private-release-storage-read-probe.mjs
+        run: node scripts/qelly-private-release-zip-probe.mjs publish
+  verify-synthetic-bundle:
+    needs: publish-synthetic-bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Independently verify exact payloads, PNG decoding and unsafe-archive rejection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PRODUCTION_SHA: ${{ inputs.production_sha }}
+          RELEASE_ID: ${{ needs.publish-synthetic-bundle.outputs.release_id }}
+          ASSET_ID: ${{ needs.publish-synthetic-bundle.outputs.asset_id }}
+        run: node scripts/qelly-private-release-zip-probe.mjs verify
