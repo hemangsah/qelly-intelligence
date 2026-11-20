@@ -1,9 +1,9 @@
-import assert from 'node:assert/strict';import{readFile,writeFile,mkdir}from'node:fs/promises';import{createHash}from'node:crypto';import{gunzipSync}from'node:zlib';
+import assert from 'node:assert/strict';import{readFile,writeFile,mkdir}from'node:fs/promises';import{createHash}from'node:crypto';import{brotliDecompressSync}from'node:zlib';
 const source=process.env.QELLY_SECURITY_SOURCE_SHA||process.env.GITHUB_SHA;assert.match(source,/^[a-f0-9]{40}$/);const names=['baseline-raw.json','candidate-raw.json','baseline-normalized.json','candidate-normalized.json','rule-bindings.json','negative-controls-raw.json','negative-controls.json','receipt.json'],hash=b=>createHash('sha256').update(b).digest('hex');
 if(process.argv[2]==='unpack'){
  const encoded=[0,1,2,3].map(i=>process.env['REVIEW_BUNDLE_'+i]||'').join('');assert.match(encoded,/^[A-Za-z0-9+/]+={0,2}$/);const packed=Buffer.from(encoded,'base64');assert.ok(packed.length<260000);assert.equal(hash(packed),process.env.REVIEW_BUNDLE_SHA256);
- const data=JSON.parse(gunzipSync(packed,{maxOutputLength:32*1024*1024}));assert.equal(data.schema,'qelly.private-security-review-bundle/1.0');assert.equal(data.source,source);assert.deepEqual(data.files.map(x=>x.name),names);await mkdir('preview/private-security-qualification',{recursive:true});
- for(const f of data.files){const b=Buffer.from(f.base64,'base64');assert.equal(hash(b),f.sha256);JSON.parse(b.toString('utf8'));await writeFile('preview/private-security-qualification/'+f.name,b);}
+ const data=JSON.parse(brotliDecompressSync(packed,{maxOutputLength:64*1024*1024}));assert.equal(data.schema,'qelly.private-security-review-bundle/2.0');assert.equal(data.source,source);assert.deepEqual(data.files.map(x=>x.name),names);await mkdir('preview/private-security-qualification',{recursive:true});
+ for(const f of data.files){assert.equal(typeof f.utf8,'string');const b=Buffer.from(f.utf8,'utf8');assert.equal(hash(b),f.sha256);JSON.parse(b.toString('utf8'));await writeFile('preview/private-security-qualification/'+f.name,b);}
  console.log({reviewBundleVerified:true,source:data.source,files:data.files.length,compressedBytes:packed.length});
 }else if(process.argv[2]==='verify'){
  const root=process.argv[3];assert.ok(root);for(const name of names)JSON.parse(await readFile(root+'/'+name,'utf8'));const receipt=JSON.parse(await readFile(root+'/receipt.json')),baseline=JSON.parse(await readFile(root+'/baseline-normalized.json')),candidate=JSON.parse(await readFile(root+'/candidate-normalized.json'));
