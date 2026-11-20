@@ -295,7 +295,7 @@ html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-page-head h1{
 }
 html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-page-head p{
   max-width:880px;
-  font-size:11px;
+  font-size:var(--q-account-assurance-copy-size,11px);
   line-height:1.4;
 }
 html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-page-actions{
@@ -305,7 +305,7 @@ html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-button:not(:wh
   min-height:28px;
   border-radius:var(--q-v53a-radius-control);
   padding-inline:9px;
-  font-size:10px;
+  font-size:var(--q-account-assurance-copy-size,10px);
 }
 html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] :where(.q-panel,.q-card,.q-research-card,.q-kpi){
   border-radius:var(--q-v53a-radius-panel);
@@ -321,7 +321,7 @@ html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-panel-head h2{
   font-size:11px;
 }
 html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-panel-head p{
-  font-size:9px;
+  font-size:var(--q-account-assurance-copy-size,9px);
 }
 html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-panel-body{
   padding:11px;
@@ -515,7 +515,7 @@ html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-compare-tray b
     font-size:20px;
   }
   html[data-ui-lock-v53="active"][data-v53-active-shell="wave1"] .q-page-head p{
-    font-size:10px;
+    font-size:var(--q-account-assurance-copy-size,10px);
   }
 }
 

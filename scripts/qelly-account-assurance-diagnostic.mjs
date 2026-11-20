@@ -1,3 +1,4 @@
+import {assuranceBindings} from './qelly-account-assurance-bindings.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -6,7 +7,7 @@ import {startServer} from './release-a5-evidence-server.mjs';
 const out='preview/account-assurance-diagnostic',source=process.env.QELLY_SCREEN_EVIDENCE_SHA;
 assert.match(source,/^[a-f0-9]{40}$/);await mkdir(out,{recursive:true});
 const routes=[['security-setup','renderSecuritySetup','Authenticator MFA is unavailable'],['passkey-center','renderPasskeyCenter','Passkeys are unavailable'],['account-recovery','renderAccountRecovery','Supported recovery path']];
-const bindings=[];for(const [route] of routes){const path=`assets/routes/${route}.mjs`,bytes=await readFile('apps/web/public/'+path);assert.deepEqual(bytes,await readFile('dist/frontend/'+path));bindings.push({path,sha256:createHash('sha256').update(bytes).digest('hex')});}
+const expected=process.env.QELLY_ASSURANCE_EXPECT;assert.ok(['baseline','candidate'].includes(expected));const bindings=[];for(const binding of assuranceBindings[expected]){const path=binding.path,bytes=await readFile('apps/web/public/'+path);assert.deepEqual(bytes,await readFile('dist/frontend/'+path));assert.equal(createHash('sha256').update(bytes).digest('hex'),binding.sha256);bindings.push(binding);}
 const server=await startServer({port:0,host:'127.0.0.1'}),browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']}),results=[];let active;
 try{
  for(const appearance of ['dark','light'])for(const width of [1440,768,390,320]){
@@ -30,14 +31,14 @@ try{
     const buttons=[...root.querySelectorAll('button')].map(e=>({text:e.textContent.trim(),height:e.getBoundingClientRect().height,disabled:e.disabled}));
     return{heading:root.querySelector('h1').textContent,texts,fontRules,surfaces,buttons,overflow:document.documentElement.scrollWidth>innerWidth+1,capabilityState:root.dataset.capabilityState||null};
    });
-   assert.equal(measurement.overflow,false);assert.ok(measurement.texts.length>=5);assert.ok(measurement.surfaces.length>=2);assert.equal(measurement.buttons.length,route==='passkey-center'?2:0);
+   assert.equal(measurement.overflow,false);if(expected==='candidate'){assert.ok(measurement.texts.every(t=>Number.isFinite(t.font)&&t.font>=14),JSON.stringify(measurement.texts.filter(t=>t.font<14)));assert.ok(measurement.texts.every(t=>!/Cloudflare|Supabase|canonical|local-runtime|previous interface|server ceremony|production API|endpoint/i.test(t.text)));}assert.ok(measurement.texts.length>=5);assert.ok(measurement.surfaces.length>=2);assert.equal(measurement.buttons.length,route==='passkey-center'?2:0);
    for(const surface of measurement.surfaces){assert.deepEqual(surface.borders,['0px','0px','0px','0px']);assert.equal(surface.shadow,'none');}
    for(const button of measurement.buttons)assert.ok(button.height>=44);
    const navigation=[];if(route==='passkey-center'){for(const [selector,target] of [['[data-account]','account-session'],['[data-market]','market']]){await page.locator(selector).press('Enter');navigation.push(target);}assert.deepEqual(await page.evaluate(()=>window.__assuranceNavigation),navigation);}
    const image=`${route}-${appearance}-${width}.png`;await page.screenshot({path:out+'/'+image,fullPage:true});const bytes=await readFile(out+'/'+image);results.push({route,appearance,width,...measurement,navigation,writes,image:{file:image,sha256:createHash('sha256').update(bytes).digest('hex'),width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)}});
   }assert.equal(writes,0);await context.close();
  }
- const report={schema:'qelly.account-assurance.diagnostic/1.0',status:'passed',source,bindings,contexts:24,results,browserVersion:browser.version(),presenterFixture:true,realSignedInSessionTested:false,securityOperationsSubmitted:false,productionAccepted:false};await writeFile(out+'/report.json',JSON.stringify(report,null,2));
+ const report={schema:'qelly.account-assurance.diagnostic/1.0',status:'passed',expected,source,bindings,contexts:24,results,browserVersion:browser.version(),presenterFixture:true,realSignedInSessionTested:false,securityOperationsSubmitted:false,productionAccepted:false};await writeFile(out+'/report.json',JSON.stringify(report,null,2));
  // A compact text diagnostic survives an artifact-service outage. It grants no
  // independent publication or visual acceptance; PNGs still require upload.
  const rules=[...new Map(results.flatMap(r=>r.fontRules).map(r=>[JSON.stringify(r),r])).values()];

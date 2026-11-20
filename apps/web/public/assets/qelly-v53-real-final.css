@@ -29,14 +29,14 @@ html[data-v53-real-final] #main > .q-page > .q-page-head h1{
 html[data-v53-real-final] #main > .q-page .q-eyebrow,
 html[data-v53-real-final] #main > .q-page .q-kpi-label,
 html[data-v53-real-final] #main > .q-page .q-v53-final-inspector small{
-  font-size:9px;
+  font-size:var(--q-account-assurance-copy-size,9px);
   letter-spacing:.075em;
 }
 
 html[data-v53-real-final] #main > .q-page .q-kpi-meta,
 html[data-v53-real-final] #main > .q-page .q-panel-head p,
 html[data-v53-real-final] #main > .q-page > .q-page-head p:not(.q-eyebrow){
-  font-size:10px;
+  font-size:var(--q-account-assurance-copy-size,10px);
   line-height:1.4;
 }
 
@@ -201,7 +201,7 @@ html[data-v53-real-final] #main > .q-page input,
 html[data-v53-real-final] #main > .q-page select{
   min-height:30px;
   border-radius:5px;
-  font-size:10px;
+  font-size:var(--q-account-assurance-copy-size,10px);
 }
 
 @media(max-width:900px){

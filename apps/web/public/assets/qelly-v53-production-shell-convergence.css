@@ -239,7 +239,7 @@ html[data-ui-lock-v53="active"][data-product-surface="production"] .q-page-head 
 html[data-ui-lock-v53="active"][data-product-surface="production"] .q-page-head p:not(:where(.q-mt5-route *)):not(:where(.q-about-v2-page *)):not(:where(.q-v7-public-market p:not(.q-eyebrow))):not(:where(.q-v6-account-page,.q-v6-account-page *)):not(:where(.q-cv-page *)):not(:where(.q-dpg-page *)):not(:where(.q-about-v2-page *)):not(:where(.q-cc-page *)):not(:where(.q-mt5-route *)):not(:where(.q-verify-page,.q-verify-page *)){
   max-width:900px!important;
   margin:0!important;
-  font-size:10px!important;
+  font-size:var(--q-account-assurance-copy-size,10px)!important;
   line-height:1.35!important;
 }
 html[data-ui-lock-v53="active"][data-product-surface="production"] .q-page-actions .q-button:not(:where(.q-mt5-route *)):not(:where(.q-about-v2-page *)):not(:where(.q-v7-public-market *)):not(:where(.q-v6-account-page,.q-v6-account-page *)):not(:where(.q-cv-page *)):not(:where(.q-dpg-page *)):not(:where(.q-cc-page *)):not(:where(.q-verify-page,.q-verify-page *)){

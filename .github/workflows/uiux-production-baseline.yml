@@ -1,4 +1,4 @@
-name: Account Security Readability Diagnostic
+name: Account Security Presentation Paired Diagnostic
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +11,13 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        expected: [baseline, candidate]
     env:
-      QELLY_SCREEN_EVIDENCE_SHA: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+      QELLY_SCREEN_EVIDENCE_SHA: ${{ matrix.expected == 'baseline' && inputs.production_sha || github.sha }}
+      QELLY_ASSURANCE_EXPECT: ${{ matrix.expected }}
       QELLY_DEX_SOURCE_COMPARISON_EXPECT: 'candidate'
       QELLY_DEX_CONTROL_MATRIX: 'true'
       QELLY_DEX_TYPE_EXPECT: 'green'
@@ -36,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.production_sha }}
+          ref: ${{ matrix.expected == 'baseline' && inputs.production_sha || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -53,7 +58,7 @@ jobs:
       - name: Guard current product source
         run: |
           test '${{ inputs.production_sha }}' = '2f43f258e425dc18135332429f3f5bcff3af6bf2'
-          test "$(git rev-parse HEAD)" = '2f43f258e425dc18135332429f3f5bcff3af6bf2'
+          test "$(git rev-parse HEAD)" = "$QELLY_SCREEN_EVIDENCE_SHA"
       - name: Install locked dependencies only in cloud
         run: npm ci --ignore-scripts
       - name: Install pinned official browser runtime
@@ -74,11 +79,41 @@ jobs:
       - name: Measure all three existing assurance presenters and exact CSS owners
         run: |
           cp .account-runner/scripts/qelly-account-assurance-diagnostic.mjs scripts/qelly-account-assurance-diagnostic.mjs
+          cp .account-runner/scripts/qelly-account-assurance-bindings.mjs scripts/qelly-account-assurance-bindings.mjs
           node scripts/qelly-account-assurance-diagnostic.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
-          name: qelly-account-editorial-assurance-diagnostic-${{ github.sha }}
+          name: qelly-account-editorial-assurance-${{ matrix.expected }}-${{ github.sha }}
           path: preview/account-assurance-diagnostic
+          if-no-files-found: error
+          retention-days: 7
+  verify-published:
+    needs: inspect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: qelly-account-editorial-assurance-baseline-${{ github.sha }}
+          path: ${{ runner.temp }}/assurance/baseline
+          digest-mismatch: error
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: qelly-account-editorial-assurance-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/assurance/candidate
+          digest-mismatch: error
+      - name: Independently verify both source bindings,24 layouts per arm and48 decoded PNGs
+        run: node scripts/qelly-account-assurance-report.mjs "$RUNNER_TEMP/assurance" '${{ inputs.production_sha }}' '${{ github.sha }}'
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: qelly-account-editorial-assurance-receipt-${{ github.sha }}
+          path: ${{ runner.temp }}/assurance/receipt.json
           if-no-files-found: error
           retention-days: 7
