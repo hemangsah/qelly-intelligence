@@ -235,3 +235,25 @@ test('a rejected reload never grants a retiring-frame advisory',async()=>{
  await assert.rejects(collector.observeReload(async()=>{f.failLookup();f.emitError();f.emitNative();f.detachChild();f.page.emit('framenavigated',f.page.mainFrame());throw new Error('reload failed');}));
  const evidence=await collector.flush();assert.deepEqual(errors,[BLOCKED_UNLOAD_MESSAGE]);assert.equal(evidence.advisories.length,0);await collector.dispose();
 });
+
+// The recorded failed event was 0.256ms into the Date.now receipt bucket.
+test('sub-millisecond CDP timestamp in the same receipt bucket retains strict ownership proof',()=>{
+ const {error,native}=retiringFixture();native.timestamp=native.at+0.256103515625;
+ assert.equal(isMarketDisplayWidgetUnloadAdvisory(error,native),true);
+ assert.equal(native.timestamp,1001.256103515625,'Raw native timestamp is never rounded or replaced');
+});
+test('the upper edge of the receipt bucket stays exclusive',()=>{
+ const {error,native}=retiringFixture();for(const delta of[1,1.0001,2]){native.timestamp=native.at+delta;assert.equal(isMarketDisplayWidgetUnloadAdvisory(error,native),false);}
+});
+test('fractional receipt time cannot expand the one millisecond bucket',()=>{
+ const {error,native}=retiringFixture();native.at=1001.5;native.timestamp=1001.7;assert.equal(isMarketDisplayWidgetUnloadAdvisory(error,native),false);
+});
+test('missing verified owner is still fatal inside the receipt bucket',()=>{
+ const {error,native}=retiringFixture();native.timestamp=native.at+0.256;native.retiringNavigationProof.ownerSnapshot.verified=false;assert.equal(isMarketDisplayWidgetUnloadAdvisory(error,native),false);
+});
+test('native timestamp before the controlled reload remains fatal',()=>{
+ const {error,native}=retiringFixture();native.timestamp=native.retiringNavigationProof.navigationStartedAt-0.001;assert.equal(isMarketDisplayWidgetUnloadAdvisory(error,native),false);
+});
+test('one valid bucket event cannot excuse two identical errors',()=>{
+ const {error,native}=retiringFixture();native.timestamp=native.at+0.256;const result=correlateFirstPaintConsoleErrors([error,{...error}],[native]);assert.equal(result.advisories.length,1);assert.equal(result.fatal.length,1);
+});

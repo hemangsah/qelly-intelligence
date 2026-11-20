@@ -22,6 +22,8 @@ concurrency:
   group: qelly-v8-live-terminal-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
   contract:
     name: Validate live terminal source contract
@@ -102,6 +104,8 @@ jobs:
     if: github.event_name == 'push'
     needs: contract
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     env:
       PUBLIC_URL: https://terminal.qellyintelligence.com
@@ -111,6 +115,7 @@ jobs:
       - name: Checkout exact release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 1
       - name: Set up Node
@@ -231,7 +236,7 @@ jobs:
         run: node scripts/qelly-market-public-reference-e2e.mjs
       - name: Upload V8 live terminal and convergence evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/private-evidence-upload
         with:
           name: qelly-live-terminal-acceptance-${{ github.sha }}
           path: |
@@ -240,4 +245,3 @@ jobs:
             preview/mt5-public-duplicate-e2e
             preview/market-public-reference-e2e
           if-no-files-found: error
-          retention-days: 14

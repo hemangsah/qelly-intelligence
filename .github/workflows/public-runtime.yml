@@ -17,6 +17,8 @@ concurrency:
   group: qelly-public-runtime-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
   validate:
     name: Validate public-runtime head
@@ -26,6 +28,7 @@ jobs:
       - name: Checkout exact head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Node
@@ -66,6 +69,8 @@ jobs:
       github.ref == 'refs/heads/release/qelly-global-public-beta'
     needs: validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 20
     env:
       PUBLIC_URL: https://terminal.qellyintelligence.com
@@ -75,6 +80,7 @@ jobs:
       - name: Checkout exact head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 1
       - name: Set up Node
@@ -238,9 +244,8 @@ jobs:
           NODE
       - name: Upload deployed runtime verification evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/private-evidence-upload
         with:
           name: qelly-live-public-verification-${{ github.sha }}
           path: dist/live-public-verification
           if-no-files-found: error
-          retention-days: 14

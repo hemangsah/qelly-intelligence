@@ -1,0 +1,26 @@
+{
+  "schema": "qelly.production-hosting-policy/1.0",
+  "effectiveClientDate": "2026-11-20",
+  "repository": "hemangsah/qelly-intelligence",
+  "repositoryVisibility": "private",
+  "paidUsageBudgetUsd": 0,
+  "canonicalHost": "https://terminal.qellyintelligence.com",
+  "deploymentProvider": "Cloudflare Pages",
+  "githubPages": {
+    "status": "retired",
+    "requiredReleaseTarget": false,
+    "userAuthorized": true,
+    "reason": "Private Pages unavailable under the retained zero-spend account policy"
+  },
+  "releaseIdentity": {
+    "supabaseRequired": true,
+    "independentReadBackRequired": true
+  },
+  "evidence": {
+    "transport": "github-private-release-assets",
+    "fullBrowserPublicationRequired": true,
+    "sourceRunAttemptDigestBindingRequired": true
+  },
+  "securityChecksRequired": true,
+  "productModelProviderAuthChangesAllowed": false
+}

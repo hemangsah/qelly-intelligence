@@ -12,6 +12,9 @@ const ownedChart=(owner,url)=>owner?.verified===true&&owner.hostId==='v6-market-
 // by an old owner. Unknown ownership or any other lookup failure stays fatal.
 export function hasRetiringNavigationProof(entry){
   const p=entry?.retiringNavigationProof,l=entry?.ownerLookup;
+  // Date.now receives an integer millisecond bucket; CDP timestamps retain fractions.
+  // Admit only that same bucket, retaining every ownership and reload constraint.
+  if(!Number.isSafeInteger(entry?.at))return false;
   if(!p||p.schema!=='qelly.first-paint.retiring-navigation/1.0'||p.operation!=='reload'||p.succeeded!==true||p.mainNavigations!==1)return false;
   if(entry.frameOwner!==null||!l||l.error!=='frame.frameElement: Frame has been detached.'||l.detachedBefore!==false||l.detachedAfter!==true)return false;
   if(p.frameToken!==entry.frameToken||p.frameURL!==entry.sessionFrameURL||p.attachedAtEvent!==true||p.generationBefore!==p.generationAtEvent||p.generationBefore!==p.generationAfter)return false;
@@ -19,7 +22,7 @@ export function hasRetiringNavigationProof(entry){
   if(!Number.isInteger(p.generationBefore)||p.generationBefore<0||!/^reload-[1-9][0-9]*$/.test(p.navigationToken||'')||!pageURL||!['http:','https:'].includes(pageURL.protocol)||pageURL.username||pageURL.password||pageURL.hash!=='#/market'||p.pageURLBefore!==p.pageURLAfter||!ownedChart(p.ownerSnapshot,entry.sessionFrameURL))return false;
   const times=[p.ownerVerifiedAt,p.navigationStartedAt,entry.timestamp,entry.at,p.frameDetachedAt,p.mainNavigatedAt,p.navigationCompletedAt,l.startedAt,l.completedAt];
   if(!times.every(Number.isFinite))return false;
-  if(p.ownerVerifiedAt>p.navigationStartedAt||p.navigationStartedAt>entry.timestamp||entry.timestamp>entry.at||entry.at>p.frameDetachedAt||p.frameDetachedAt>p.navigationCompletedAt)return false;
+  if(p.ownerVerifiedAt>p.navigationStartedAt||p.navigationStartedAt>entry.timestamp||entry.timestamp>=entry.at+1||entry.at>p.frameDetachedAt||p.frameDetachedAt>p.navigationCompletedAt)return false;
   if(p.navigationStartedAt-p.ownerVerifiedAt>250||entry.at-p.navigationStartedAt>250||p.frameDetachedAt-entry.at>250||Math.abs(p.mainNavigatedAt-p.frameDetachedAt)>250)return false;
   if(p.mainNavigatedAt<p.navigationStartedAt||p.mainNavigatedAt>p.navigationCompletedAt||l.startedAt<entry.at||l.completedAt<p.frameDetachedAt||l.completedAt-l.startedAt>250)return false;
   return true;
