@@ -1,9 +1,19 @@
-name: Private Static Analysis Qualification Diagnostic
+name: Private Static Analysis Baseline Comparison
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  source-owner-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+          persist-credentials: false
+      - name: Identify the current drawer state owners
+        run: rg -l --fixed-strings 'data-feature-navigation-owner' apps/web/public/assets scripts
   inspect:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -15,7 +25,13 @@ jobs:
       - name: Check out the exact candidate without credential persistence
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 47c6d6f46a0f991113b863f867491fb078886633
+          ref: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+          persist-credentials: false
+      - name: Check out the corrected candidate separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 020745e6a7083613c9c8b492e0fc1ad2dfdfbc42
+          path: .candidate-snapshot
           persist-credentials: false
       - name: Check out immutable public Community Edition rules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -31,7 +47,8 @@ jobs:
         run: python -m pip install --no-cache-dir --disable-pip-version-check semgrep==1.186.0 PyYAML==6.0.3
       - name: Build a source-qualified rule bundle without changing rule semantics
         run: |
-          test "$(git rev-parse HEAD)" = '47c6d6f46a0f991113b863f867491fb078886633'
+          test "$(git rev-parse HEAD)" = '2f43f258e425dc18135332429f3f5bcff3af6bf2'
+          test "$(git -C .candidate-snapshot rev-parse HEAD)" = '020745e6a7083613c9c8b492e0fc1ad2dfdfbc42'
           test "$(git -C .semgrep-rule-snapshot rev-parse HEAD)" = 'a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2'
           python - <<'PY'
           import pathlib,json,hashlib,os,yaml
@@ -53,22 +70,41 @@ jobs:
           (out/'rule-bindings.json').write_text(json.dumps({'engine':'1.186.0','ruleCommit':'a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2','ruleCount':len(rules),'files':bindings}))
           print('QELLY_SAST_RULES '+json.dumps({'rules':len(rules),'configFiles':len(bindings),'sha256':hashlib.sha256((out/'security-rules.json').read_bytes()).hexdigest()}))
           PY
-      - name: Collect full-source security findings without platform login or telemetry
+      - name: Compare full source scans without suppressing legacy evidence
         shell: bash
         run: |
-          set +e
-          semgrep scan --oss-only --metrics=off --disable-version-check --strict --error --jobs=2 --timeout=60 --max-target-bytes=0 --no-git-ignore --no-rewrite-rule-ids --config "$RUNNER_TEMP/security-rules.json" --json --output "$RUNNER_TEMP/scan.json" apps functions src scripts packages supabase tests .github > "$RUNNER_TEMP/scan-stdout.txt" 2> "$RUNNER_TEMP/scan-stderr.txt"
-          result=$?
-          printf '%s' "$result" > "$RUNNER_TEMP/scan-exit-code.txt"
           python - <<'PY'
-          import pathlib,json,os,collections,hashlib
-          root=pathlib.Path(os.environ['RUNNER_TEMP']);path=root/'scan.json'
-          if not path.exists():
-              print('QELLY_SAST_DIAGNOSTIC_FATAL '+(root/'scan-stderr.txt').read_text()[-4000:]);raise SystemExit(1)
-          r=json.loads(path.read_text());bindings=json.loads((root/'rule-bindings.json').read_text());code=int((root/'scan-exit-code.txt').read_text());findings=r.get('results',[]);errors=r.get('errors',[])
-          summary={'schema':'qelly.private-sast-qualification/1.0','source':'47c6d6f46a0f991113b863f867491fb078886633','run':os.environ['GITHUB_RUN_ID'],'engine':r.get('version'),'rules':bindings['ruleCount'],'ruleCommit':bindings['ruleCommit'],'scannedFiles':len(r.get('paths',{}).get('scanned',[])),'scannerExitCode':code,'findings':len(findings),'severityCounts':dict(collections.Counter(f.get('extra',{}).get('severity') for f in findings)),'errors':len(errors),'metrics':'off','platformLogin':False,'productionSecurityGateReplaced':False,'productionAccepted':False,'resultSha256':hashlib.sha256(path.read_bytes()).hexdigest()}
-          print('QELLY_SAST_DIAGNOSTIC '+json.dumps(summary))
-          for f in findings:
-              print('QELLY_SAST_FINDING '+json.dumps({'rule':f.get('check_id'),'path':f.get('path'),'line':f.get('start',{}).get('line'),'severity':f.get('extra',{}).get('severity'),'message':f.get('extra',{}).get('message')}))
-          for e in errors: print('QELLY_SAST_SCAN_ERROR '+json.dumps(e))
+          import pathlib,json,hashlib,os,subprocess,collections
+          temp=pathlib.Path(os.environ['RUNNER_TEMP']);workspace=pathlib.Path.cwd();arms={}
+          for arm,root in [('baseline',workspace),('candidate',workspace/'.candidate-snapshot')]:
+              output=temp/(arm+'-scan.json')
+              command=['semgrep','scan','--oss-only','--metrics=off','--disable-version-check','--strict','--error','--jobs=2','--timeout=60','--max-target-bytes=0','--no-git-ignore','--json-output',str(output),'--config',str(temp/'security-rules.json'),'apps','functions','src','scripts','packages','supabase','tests','.github']
+              with (temp/(arm+'-scan.log')).open('w') as log: process=subprocess.run(command,cwd=root,stdout=log,stderr=subprocess.STDOUT)
+              report=json.loads(output.read_text());findings=[];errors=[]
+              for r in report.get('results',[]):
+                  file=(root/r['path']).resolve();assert root.resolve() in file.parents
+                  data=file.read_bytes();a=r['start']['offset'];b=r['end']['offset'];assert 0<=a<=b<=len(data)
+                  key=hashlib.sha256(json.dumps([r['check_id'],r['path'],hashlib.sha256(data[a:b]).hexdigest()],sort_keys=True).encode()).hexdigest()
+                  findings.append({'key':key,'rule':r['check_id'],'path':r['path'],'line':r['start']['line'],'severity':r['extra']['severity']})
+              for e in report.get('errors',[]):
+                  file=root/e.get('path','');spans=e.get('spans') or [];line=(spans[0].get('start',{}).get('line',1) if spans else 1)
+                  source=file.read_text().splitlines()[line-1].strip() if file.is_file() and line<=len(file.read_text().splitlines()) else e.get('message','')
+                  kind=e.get('type');kind=kind[0] if isinstance(kind,list) else kind
+                  key=hashlib.sha256(json.dumps([kind,e.get('path'),source],sort_keys=True).encode()).hexdigest()
+                  errors.append({'key':key,'path':e.get('path'),'type':kind,'code':e.get('code')})
+              arms[arm]={'source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'exitCode':process.returncode,'scannedFiles':len(report.get('paths',{}).get('scanned',[])),'findings':findings,'errors':errors,'resultSha256':hashlib.sha256(output.read_bytes()).hexdigest()}
+              assert arms[arm]['scannedFiles']>=900
+              print('QELLY_SAST_ARM '+json.dumps({k:v for k,v in arms[arm].items() if k not in ['findings','errors']}|{'arm':arm,'findings':len(findings),'errors':len(errors)}))
+          base=collections.Counter(r['key'] for r in arms['baseline']['findings']);new=[]
+          for row in arms['candidate']['findings']:
+              if base[row['key']]: base[row['key']]-=1
+              else: new.append(row)
+          old_errors=collections.Counter(r['key'] for r in arms['baseline']['errors']);new_errors=[]
+          for row in arms['candidate']['errors']:
+              if old_errors[row['key']]: old_errors[row['key']]-=1
+              else: new_errors.append(row)
+          rules=json.loads((temp/'rule-bindings.json').read_text())
+          summary={'schema':'qelly.private-sast-paired-diagnostic/1.0','run':os.environ['GITHUB_RUN_ID'],'baseline':arms['baseline']['source'],'candidate':arms['candidate']['source'],'engine':rules['engine'],'ruleCommit':rules['ruleCommit'],'rules':rules['ruleCount'],'baselineFindings':len(arms['baseline']['findings']),'candidateFindings':len(arms['candidate']['findings']),'introducedFindings':new,'removedFindings':sum(base.values()),'baselineScanErrors':len(arms['baseline']['errors']),'candidateScanErrors':len(arms['candidate']['errors']),'introducedScanErrors':new_errors,'removedScanErrors':sum(old_errors.values()),'metrics':'off','platformLogin':False,'productionGateReplaced':False,'securityAccepted':False,'productionAccepted':False}
+          (temp/'sast-paired-summary.json').write_text(json.dumps(summary))
+          print('QELLY_SAST_PAIRED_DIAGNOSTIC '+json.dumps(summary))
           PY
