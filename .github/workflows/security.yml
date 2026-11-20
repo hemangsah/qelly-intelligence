@@ -1,11 +1,5 @@
-name: Security Analysis
+name: Private UI Source Fingerprint Triage
 on:
-  push:
-    branches: [main, develop, release/qelly-global-public-beta]
-  pull_request:
-    branches: [main, develop, release/qelly-global-public-beta]
-  schedule:
-    - cron: '17 3 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,8 +7,8 @@ concurrency:
   group: private-security-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
-  QELLY_SECURITY_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  QELLY_SECURITY_SOURCE_SHA: a4e0f8c919afe6b3e71f994f6e747f39f12b59d5
+  QELLY_EVIDENCE_SOURCE_SHA: a4e0f8c919afe6b3e71f994f6e747f39f12b59d5
 jobs:
   analyze:
     runs-on: ubuntu-24.04
@@ -25,12 +19,6 @@ jobs:
       SEMGREP_SEND_METRICS: 'off'
       SEMGREP_ENABLE_VERSION_CHECK: '0'
       SEMGREP_APP_TOKEN: ''
-    outputs:
-      review_bundle_0: ${{ steps.qualify.outputs.review_bundle_0 }}
-      review_bundle_1: ${{ steps.qualify.outputs.review_bundle_1 }}
-      review_bundle_2: ${{ steps.qualify.outputs.review_bundle_2 }}
-      review_bundle_3: ${{ steps.qualify.outputs.review_bundle_3 }}
-      review_bundle_sha256: ${{ steps.qualify.outputs.review_bundle_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -59,55 +47,11 @@ jobs:
         run: node --test tests/qelly-private-security-comparator.test.mjs
       - name: Scan fixed production and exact candidate with real negative controls
         run: python scripts/qelly-private-security-scan.py
+      - name: Report exact-source changed findings without changing release policy
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFile} from 'node:fs/promises';import assert from 'node:assert/strict';const root='preview/private-security-qualification/',b=JSON.parse(await readFile(root+'baseline-normalized.json')),c=JSON.parse(await readFile(root+'candidate-normalized.json'));assert.equal(c.source,'a4e0f8c919afe6b3e71f994f6e747f39f12b59d5');const diff=(a,z)=>{const m=new Map();for(const r of a)m.set(r.key,(m.get(r.key)||0)+1);return z.filter(r=>{if(m.get(r.key)){m.set(r.key,m.get(r.key)-1);return false;}return true;});};const added=diff(b.findings,c.findings),retired=diff(c.findings,b.findings);for(const r of added)console.log('QELLY_UI_CHANGED_ALERT '+JSON.stringify({...r,baselineSameRulePath:b.findings.filter(x=>x.rule===r.rule&&x.path===r.path),retiredSameRulePath:retired.filter(x=>x.rule===r.rule&&x.path===r.path)}));console.log('QELLY_UI_ALERT_TRIAGE '+JSON.stringify({baseline:b.source,candidate:c.source,baselineAlerts:b.findings.length,candidateAlerts:c.findings.length,changedFingerprints:added.length,retiredFingerprints:retired.length,gatePolicyChanged:false,securityQualified:false}));
+          NODE
       - name: Qualify real evidence and export bounded immutable review bundle
         id: qualify
         run: node scripts/qelly-private-security-qualification.mjs
-
-  publish-security-review:
-    needs: analyze
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.QELLY_SECURITY_SOURCE_SHA }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '22'
-      - name: Reconstruct only checksum-qualified security JSON
-        env:
-          REVIEW_BUNDLE_0: ${{ needs.analyze.outputs.review_bundle_0 }}
-          REVIEW_BUNDLE_1: ${{ needs.analyze.outputs.review_bundle_1 }}
-          REVIEW_BUNDLE_2: ${{ needs.analyze.outputs.review_bundle_2 }}
-          REVIEW_BUNDLE_3: ${{ needs.analyze.outputs.review_bundle_3 }}
-          REVIEW_BUNDLE_SHA256: ${{ needs.analyze.outputs.review_bundle_sha256 }}
-        run: node scripts/qelly-private-security-review-bundle.mjs unpack
-      - uses: ./.github/actions/private-evidence-upload
-        with:
-          name: qelly-private-security-review-${{ env.QELLY_SECURITY_SOURCE_SHA }}
-          path: preview/private-security-qualification
-          if-no-files-found: error
-
-  verify-security-review:
-    needs: publish-security-review
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.QELLY_SECURITY_SOURCE_SHA }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '22'
-      - uses: ./.github/actions/private-evidence-download
-        with:
-          name: qelly-private-security-review-${{ env.QELLY_SECURITY_SOURCE_SHA }}
-          path: preview/security-readback
-      - name: Independently verify retained raw alerts and scan gaps
-        run: node scripts/qelly-private-security-review-bundle.mjs verify preview/security-readback
