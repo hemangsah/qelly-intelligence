@@ -1530,7 +1530,9 @@ jobs:
     permissions:
       contents: read
     outputs:
-      receipt_bundle: ${{ steps.export.outputs.receipt_bundle }}
+      receipt_bundle_0: ${{ steps.export.outputs.receipt_bundle_0 }}
+      receipt_bundle_1: ${{ steps.export.outputs.receipt_bundle_1 }}
+      receipt_bundle_2: ${{ steps.export.outputs.receipt_bundle_2 }}
       receipt_bundle_sha: ${{ steps.export.outputs.receipt_bundle_sha }}
     env:
       QELLY_SCREEN_EVIDENCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -2477,6 +2479,8 @@ jobs:
       - name: Publish verified receipts only after every independent check passes
         env:
           GH_TOKEN: ${{ github.token }}
-          RECEIPT_BUNDLE: ${{ needs.verify-published-evidence.outputs.receipt_bundle }}
+          RECEIPT_BUNDLE_0: ${{ needs.verify-published-evidence.outputs.receipt_bundle_0 }}
+          RECEIPT_BUNDLE_1: ${{ needs.verify-published-evidence.outputs.receipt_bundle_1 }}
+          RECEIPT_BUNDLE_2: ${{ needs.verify-published-evidence.outputs.receipt_bundle_2 }}
           RECEIPT_BUNDLE_SHA: ${{ needs.verify-published-evidence.outputs.receipt_bundle_sha }}
         run: node scripts/qelly-private-evidence-receipts.mjs publish
