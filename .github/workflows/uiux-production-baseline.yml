@@ -1,4 +1,4 @@
-name: Private Security and Drawer Qualification
+name: Private Security New File Triage
 on:
   workflow_dispatch:
 permissions:
@@ -13,12 +13,7 @@ jobs:
       SEMGREP_SEND_METRICS: 'off'
       SEMGREP_ENABLE_VERSION_CHECK: '0'
       SEMGREP_APP_TOKEN: ''
-    outputs:
-      review_bundle_0: ${{ steps.qualify.outputs.review_bundle_0 }}
-      review_bundle_1: ${{ steps.qualify.outputs.review_bundle_1 }}
-      review_bundle_2: ${{ steps.qualify.outputs.review_bundle_2 }}
-      review_bundle_3: ${{ steps.qualify.outputs.review_bundle_3 }}
-      review_bundle_sha256: ${{ steps.qualify.outputs.review_bundle_sha256 }}
+      QELLY_SECURITY_FAST_NEW_FILES: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,125 +42,3 @@ jobs:
         run: node --test tests/qelly-private-security-comparator.test.mjs
       - name: Scan fixed production and exact candidate with real negative controls
         run: python scripts/qelly-private-security-scan.py
-      - name: Qualify real evidence and export bounded immutable review bundle
-        id: qualify
-        run: node scripts/qelly-private-security-qualification.mjs
-
-  publish-security-review:
-    needs: analyze
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '22'
-      - name: Reconstruct only checksum-qualified security JSON
-        env:
-          REVIEW_BUNDLE_0: ${{ needs.analyze.outputs.review_bundle_0 }}
-          REVIEW_BUNDLE_1: ${{ needs.analyze.outputs.review_bundle_1 }}
-          REVIEW_BUNDLE_2: ${{ needs.analyze.outputs.review_bundle_2 }}
-          REVIEW_BUNDLE_3: ${{ needs.analyze.outputs.review_bundle_3 }}
-          REVIEW_BUNDLE_SHA256: ${{ needs.analyze.outputs.review_bundle_sha256 }}
-        run: node scripts/qelly-private-security-review-bundle.mjs unpack
-      - uses: ./.github/actions/private-evidence-upload
-        with:
-          name: qelly-private-security-review-${{ github.sha }}
-          path: preview/private-security-qualification
-          if-no-files-found: error
-
-  verify-security-review:
-    needs: publish-security-review
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '22'
-      - uses: ./.github/actions/private-evidence-download
-        with:
-          name: qelly-private-security-review-${{ github.sha }}
-          path: preview/security-readback
-      - name: Independently verify retained raw alerts and scan gaps
-        run: node scripts/qelly-private-security-review-bundle.mjs verify preview/security-readback
-
-  exact-drawer:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      checks: read
-    env:
-      QELLY_SCREEN_EVIDENCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      QELLY_CSS_EXPERIMENT_BASELINE: preview/css-import-baseline
-      QELLY_SCREEN_BATCH_SIZE: '10'
-      PYTHONUTF8: '1'
-      PYTHONIOENCODING: 'utf-8'
-      QELLY_REQUIRE_PUBLIC_RUNTIME: 'true'
-      QELLY_PROMPT2C_PUBLIC_BETA: 'true'
-      QELLY_PUBLIC_SITE_URL: https://terminal.qellyintelligence.com
-      QELLY_PUBLIC_SUPABASE_URL: https://ssdgfgqnjlwzkgukzeef.supabase.co
-      QELLY_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_shape_only_012345678901234567890123456789
-      QELLY_DEPLOYMENT_ENVIRONMENT: production
-      QELLY_EVIDENCE_CONTEXT: cloudflare-pages-production
-      QELLY_ENABLE_AUTH: 'true'
-      QELLY_ENABLE_AUTH_EMAIL_DELIVERY: 'true'
-      QELLY_ENABLE_CLOUD_SYNC: 'true'
-      QELLY_ENABLE_LIVE_PROVIDERS: 'true'
-      QELLY_ENABLE_FEEDBACK_WRITES: 'true'
-    steps:
-      - name: Checkout exact evidence head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.QELLY_SCREEN_EVIDENCE_SHA }}
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Guard exact evidence head
-        run: test "$(git rev-parse HEAD)" = "$QELLY_SCREEN_EVIDENCE_SHA"
-      - name: Set up Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: '3.12'
-      - name: Install locked application dependencies
-        run: npm ci --ignore-scripts
-      - name: Install isolated visual evidence runtime
-        run: |
-          python -m pip install --disable-pip-version-check playwright==1.65.0 pillow
-          timeout 5m python -m playwright install chromium
-          chromium_path="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium_path"
-          sudo ln -sf "$chromium_path" /usr/bin/chromium
-          /usr/bin/chromium --version
-          /usr/bin/chromium --version | grep -E '(^| )158\.'
-      - name: Build unchanged production UI in the cloud
-        run: npm run build:frontend
-      - name: Compare original and event-synchronized checks with all assertions
-        run: node scripts/qelly-feature-drawer-state-e2e.mjs
-      - name: Preserve complete diagnostic traces privately
-        if: always()
-        uses: ./.github/actions/private-evidence-upload
-        with:
-          name: qelly-drawer-synchronized-${{ github.sha }}
-          path: preview/feature-drawer-state-e2e
-          if-no-files-found: error

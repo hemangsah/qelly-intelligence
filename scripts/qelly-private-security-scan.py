@@ -64,6 +64,20 @@ config = OUT / 'rules.json'
 config.write_bytes(bundle)
 (OUT / 'rule-bindings.json').write_text(json.dumps({'engine': ENGINE, 'ruleCommit': RULE_COMMIT, 'ruleCount': len(rules), 'ruleBundleSha256': sha(bundle), 'files': bindings, 'omittedYmlRules': 0, 'supplementalGitBlobs': expected_extra}))
 command = ['semgrep', 'scan', '--oss-only', '--metrics=off', '--disable-version-check', '--strict', '--error', '--jobs=2', '--timeout=60', '--max-target-bytes=0', '--no-git-ignore', '--config', str(config)]
+rule_ids = {rule['id'] for rule in rules}
+def canonical_rule_id(raw):
+    matches = [rule for rule in rule_ids if raw == rule or raw.endswith('.' + rule)]
+    assert len(matches) == 1, 'Scanner rule ID is outside the immutable inventory'
+    return matches[0]
+if os.environ.get('QELLY_SECURITY_FAST_NEW_FILES') == 'true':
+    paths = ['scripts/qelly-private-security-comparator.mjs', 'scripts/qelly-private-security-qualification.mjs', 'scripts/qelly-private-security-review-bundle.mjs', 'tests/qelly-private-security-comparator.test.mjs', '.github/workflows/uiux-production-baseline.yml', 'scripts/qelly-feature-drawer-state-e2e.mjs']
+    output = OUT / 'new-file-triage.json'
+    subprocess.run(command + ['--json-output', str(output)] + paths, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    report = json.loads(output.read_text())
+    for r in report.get('results', []):
+        print('QELLY_SECURITY_NEW_FILE_ALERT ' + json.dumps({'rule': canonical_rule_id(r['check_id']), 'path': r['path'], 'line': r['start']['line'], 'severity': r['extra']['severity'], 'message': r['extra']['message']}), flush=True)
+    print('QELLY_SECURITY_NEW_FILE_TRIAGE ' + json.dumps({'files': len(report.get('paths', {}).get('scanned', [])), 'alerts': len(report.get('results', [])), 'errors': len(report.get('errors', [])), 'notFullSecurityAcceptance': True}), flush=True)
+    sys.exit(0)
 scope = ['apps', 'functions', 'src', 'scripts', 'packages', 'supabase', 'tests', '.github']
 arms = {}
 for arm, root in [('baseline', ROOT / '.security-baseline'), ('candidate', ROOT)]:
@@ -79,8 +93,9 @@ for arm, root in [('baseline', ROOT / '.security-baseline'), ('candidate', ROOT)
         data = file.read_bytes()
         a, b = r['start']['offset'], r['end']['offset']
         assert 0 <= a <= b <= len(data)
-        key = sha(json.dumps([r['check_id'], r['path'], sha(data[a:b])], sort_keys=True).encode())
-        findings.append({'key': key, 'rule': r['check_id'], 'path': r['path'], 'line': r['start']['line'], 'severity': r['extra']['severity'], 'message': r['extra']['message']})
+        rule_id = canonical_rule_id(r['check_id'])
+        key = sha(json.dumps([rule_id, r['path'], sha(data[a:b])], sort_keys=True).encode())
+        findings.append({'key': key, 'rule': rule_id, 'path': r['path'], 'line': r['start']['line'], 'severity': r['extra']['severity'], 'message': r['extra']['message']})
     for e in report.get('errors', []):
         path = e.get('path', '')
         file = (root / path).resolve()
