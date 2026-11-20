@@ -1,0 +1,25 @@
+name: Read private UI evidence
+description: Independently verify private source-bound ZIP bytes and safe extraction
+inputs:
+  name:
+    required: true
+    description: Exact evidence bundle name
+  path:
+    required: true
+    description: Fresh cloud extraction directory
+  digest-mismatch:
+    default: error
+    description: All byte or metadata mismatches are fatal
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        QELLY_EVIDENCE_NAME: ${{ inputs.name }}
+        QELLY_EVIDENCE_PATH: ${{ inputs.path }}
+        QELLY_EVIDENCE_GROUP: capture
+        QELLY_EVIDENCE_DIGEST_POLICY: ${{ inputs.digest-mismatch }}
+      run: |
+        test "$QELLY_EVIDENCE_DIGEST_POLICY" = error
+        node scripts/qelly-private-evidence-transport.mjs download "$QELLY_EVIDENCE_NAME" "$QELLY_EVIDENCE_PATH"
