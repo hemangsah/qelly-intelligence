@@ -45,20 +45,10 @@ test('Static visual preview rejects backend mutations without executing them',as
   );
 });
 
-test('Pages deployment uses the release-line governed public mirror while retaining preview tooling only for tests',async()=>{
-  const workflow=await readFile(new URL('../.github/workflows/github-pages-mirror.yml',import.meta.url),'utf8');
-  assert.match(workflow,/push:\s*\n\s+branches: \[release\/qelly-global-public-beta\]/);
-  assert.match(workflow,/workflow_dispatch:/);
-  assert.match(workflow,/npm ci --ignore-scripts/);
-  assert.match(workflow,/QELLY_GITHUB_PAGES_MIRROR: 'true'/);
-  assert.match(workflow,/QELLY_STATIC_VISUAL_PREVIEW: 'false'/);
-  assert.match(workflow,/QELLY_PUBLIC_API_BASE_URL: https:\/\/terminal\.qellyintelligence\.com/);
-  assert.match(workflow,/node scripts\/finalize-github-pages-mirror\.mjs/);
-  assert.match(workflow,/path: dist\/frontend/);
-  assert.match(workflow,/pages: write/);
-  assert.match(workflow,/id-token: write/);
-  assert.match(workflow,/cancel-in-progress: true/);
-  assert.doesNotMatch(workflow,/node scripts\/sanitize-pages-artifact\.mjs/);
-  assert.doesNotMatch(workflow,/node scripts\/build-pages-canonical-handoff\.mjs/);
-  assert.doesNotMatch(workflow,/path: dist\/pages-canonical/);
+test('static preview remains test-only after the unavailable mirror publisher is retired',async()=>{
+  const ci=await readFile(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
+  assert.match(ci,/Build repository-path static preview/);assert.match(ci,/QELLY_STATIC_VISUAL_PREVIEW: 'true'/);
+  assert.match(ci,/node scripts\/sanitize-pages-artifact\.mjs/);assert.match(ci,/smoke:pages-preview/);
+  const policy=JSON.parse(await readFile(new URL('../docs/operations/qelly-hosting-policy.json',import.meta.url),'utf8'));
+  assert.equal(policy.repositoryVisibility,'private');assert.equal(policy.paidUsageBudgetUsd,0);assert.equal(policy.githubPages.status,'retired');assert.equal(policy.githubPages.requiredReleaseTarget,false);
 });

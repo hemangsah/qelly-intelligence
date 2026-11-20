@@ -14,5 +14,5 @@ test('all114 inherited Browser measurements and independent validators retain th
  assert.match(source,/needs: verify-published-evidence/);assert.match(source,/QELLY_EVIDENCE_SOURCE_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
 });
 test('required upload owners use private evidence and keep exact source pinning',async()=>{
- for(const name of ['ci.yml','live-terminal.yml','public-runtime.yml','canonical-hash-route-production-gate.yml','production-parity.yml','action-runner-compatibility.yml']){const s=await read('.github/workflows/'+name);assert.doesNotMatch(s,/uses: actions\/(upload|download)-artifact@/);assert.match(s,/QELLY_EVIDENCE_SOURCE_SHA/);assert.match(s,/private-evidence-upload/);assert.match(s,/ref: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);}
+ for(const name of ['ci.yml','live-terminal.yml','public-runtime.yml','canonical-hash-route-production-gate.yml','production-parity.yml','test-diagnostics.yml','action-runner-compatibility.yml']){const s=await read('.github/workflows/'+name);assert.doesNotMatch(s,/uses: actions\/(upload|download)-artifact@/);assert.match(s,/QELLY_EVIDENCE_SOURCE_SHA/);assert.match(s,/private-evidence-upload/);assert.match(s,/ref: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);}
 });

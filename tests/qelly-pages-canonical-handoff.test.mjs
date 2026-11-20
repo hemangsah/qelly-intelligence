@@ -2,19 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-const workflow=await readFile(new URL('../.github/workflows/github-pages-mirror.yml',import.meta.url),'utf8');
+const policy=JSON.parse(await readFile(new URL('../docs/operations/qelly-hosting-policy.json',import.meta.url),'utf8'));
 const mirror=await readFile(new URL('../apps/web/public/assets/qelly-github-pages-mirror.mjs',import.meta.url),'utf8');
 const finalizer=await readFile(new URL('../scripts/finalize-github-pages-mirror.mjs',import.meta.url),'utf8');
 
-test('GitHub Pages follows the canonical release line and deploys a public read-only terminal mirror',()=>{
-  assert.match(workflow,/branches:\s*\[release\/qelly-global-public-beta\]/);
-  assert.match(workflow,/QELLY_GITHUB_PAGES_MIRROR:\s*'true'/);
-  assert.match(workflow,/QELLY_STATIC_VISUAL_PREVIEW:\s*'false'/);
-  assert.match(workflow,/QELLY_ENABLE_AUTH:\s*'false'/);
-  assert.match(workflow,/QELLY_ENABLE_CLOUD_SYNC:\s*'false'/);
-  assert.match(workflow,/QELLY_ENABLE_FEEDBACK_WRITES:\s*'false'/);
-  assert.match(workflow,/path:\s*dist\/frontend/);
-  assert.doesNotMatch(workflow,/dist\/pages-canonical|build-pages-canonical-handoff/);
+test('canonical Cloudflare hosting and independent release identity remain required after authorized mirror retirement',()=>{
+  assert.equal(policy.canonicalHost,'https://terminal.qellyintelligence.com');assert.equal(policy.deploymentProvider,'Cloudflare Pages');
+  assert.equal(policy.githubPages.status,'retired');assert.equal(policy.githubPages.requiredReleaseTarget,false);assert.equal(policy.githubPages.userAuthorized,true);
+  assert.equal(policy.releaseIdentity.supabaseRequired,true);assert.equal(policy.releaseIdentity.independentReadBackRequired,true);assert.equal(policy.evidence.fullBrowserPublicationRequired,true);assert.equal(policy.securityChecksRequired,true);
 });
 
 test('public mirror keeps Cloudflare as canonical authority for private routes and SEO',()=>{

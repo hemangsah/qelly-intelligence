@@ -100,7 +100,7 @@ jobs:
           NODE
 
   deployed:
-    name: Verify Cloudflare and GitHub live terminal
+    name: Verify canonical Cloudflare live terminal
     if: github.event_name == 'push'
     needs: contract
     runs-on: ubuntu-latest
@@ -109,7 +109,6 @@ jobs:
     timeout-minutes: 30
     env:
       PUBLIC_URL: https://terminal.qellyintelligence.com
-      MIRROR_URL: https://hemangsah.github.io/qelly-intelligence/
       RELEASE_SHA: ${{ github.sha }}
     steps:
       - name: Checkout exact release
@@ -165,7 +164,7 @@ jobs:
           vm.runInNewContext(fs.readFileSync('dist/live-terminal-acceptance/qelly-config.js','utf8'),sandbox,{timeout:1000});
           if(sandbox.window.__QELLY_CONFIG__?.capabilities?.emailDelivery!==true)throw new Error('static_dynamic_email_capability_drift');
           NODE
-      - name: Verify canonical and mirror live-markets UI
+      - name: Verify canonical live-markets UI
         shell: bash
         run: |
           timeout 300s npx playwright install chromium
@@ -226,8 +225,7 @@ jobs:
           };
           (async()=>{
             const canonical=await run(`${process.env.PUBLIC_URL}/?verify=${process.env.RELEASE_SHA}#/live-markets`,'terminal.qellyintelligence.com','cloudflare-live-markets');
-            const mirror=await run(`${process.env.MIRROR_URL}?verify=${process.env.RELEASE_SHA}#/live-markets`,'hemangsah.github.io','github-live-markets');
-            fs.writeFileSync('dist/live-terminal-acceptance/browser-evidence.json',JSON.stringify({canonical,mirror},null,2));
+            fs.writeFileSync('dist/live-terminal-acceptance/browser-evidence.json',JSON.stringify({canonical,githubPagesMirror:{status:'retired',userAuthorized:true}},null,2));
           })().catch(error=>{console.error(error);process.exit(1);});
           NODE
       - name: Verify actual canonical MT5 duplicate upload failure behavior

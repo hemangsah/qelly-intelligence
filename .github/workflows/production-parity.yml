@@ -90,6 +90,11 @@ jobs:
             if(!worker.includes(JSON.stringify(required)))throw new Error('service_worker_shell_missing_'+required);
           }
           NODE
+      - name: Verify retained Converter presentation artifact
+        run: |
+          grep -F 'renderConverterWorkspace' dist/frontend/assets/app.js
+          test -s dist/frontend/assets/routes/converter.mjs
+          test -s dist/frontend/assets/routes/converter-v3.css
       - name: Upload production-parity diagnostics
         if: always()
         uses: ./.github/actions/private-evidence-upload

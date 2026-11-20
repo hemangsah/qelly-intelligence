@@ -72,13 +72,14 @@ test('all-screen evidence exercises governed calculator and indicator detail sel
   assert.match(workflow,/grep -F '\"emailDelivery\":true'/);
 });
 
-test('deployed acceptance gate verifies Cloudflare and GitHub live-markets',async()=>{
+test('deployed acceptance verifies canonical live markets while recording authorized mirror retirement',async()=>{
   const source=await read('.github/workflows/live-terminal.yml');
   assert.match(source,/api\/v1\/market\/network/);
   assert.match(source,/ecb_reference_unavailable/);
   assert.match(source,/no_fast_public_market_source_available/);
   assert.match(source,/static_dynamic_email_capability_drift/);
-  assert.match(source,/github-live-markets/);
+  assert.doesNotMatch(source,/MIRROR_URL|github-live-markets/);
+  assert.match(source,/githubPagesMirror:\{status:'retired',userAuthorized:true\}/);
   assert.match(source,/unexpected_handoff/);
   assert.match(source,/isExternalDisplayHost=\(host\)=>host==='tradingview\.com'/);
   assert.match(source,/host\.endsWith\('\.tradingview-widget\.com'\)/);
