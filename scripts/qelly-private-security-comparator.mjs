@@ -18,7 +18,7 @@ export function comparePrivateSecurityEvidence(baseline,candidate,policy){
  assert.equal(policy.baseline,approvedBaseline);assert.equal(baseline.source,approvedBaseline);
  assert.equal(policy.ruleCommit,pinnedRules);assert.equal(policy.engine,'1.186.0');assert.equal(policy.metrics,'off');assert.equal(policy.platformLogin,false);
  assert.match(policy.candidate,/^[a-f0-9]{40}$/);assert.equal(candidate.source,policy.candidate);assert.notEqual(candidate.source,approvedBaseline);
- assert.equal(policy.ruleCount,201);assert.deepEqual(policy.supplementalGitBlobs,supplementalGitBlobs);assert.match(policy.ruleBundleSha256,/^[a-f0-9]{64}$/);assert.equal(baseline.ruleBundleSha256,policy.ruleBundleSha256);assert.equal(candidate.ruleBundleSha256,policy.ruleBundleSha256);
+ assert.equal(policy.ruleCount,201);assert.deepEqual(policy.supplementalGitBlobs,supplementalGitBlobs);assert.equal(policy.ruleBundleSha256,'375ae28e447cfee33240430a0caeaafd95a7495baf3f6736b32584b7dd2dccb3');assert.equal(baseline.ruleBundleSha256,policy.ruleBundleSha256);assert.equal(candidate.ruleBundleSha256,policy.ruleBundleSha256);
  assert.equal(policy.userAuthorizedLegacyBaseline,true,'Explicit security policy authorization required');
  validateArm(baseline);validateArm(candidate);
  assert.equal(baseline.findings.length,1448,'Baseline alert inventory must be reconciled');assert.equal(baseline.errors.length,28,'Baseline parser inventory must be reconciled');

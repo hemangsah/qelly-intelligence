@@ -12,7 +12,8 @@ def sha(data): return hashlib.sha256(data).hexdigest()
 def git(root, *args): return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
 assert git(ROOT / '.security-baseline', 'rev-parse', 'HEAD') == BASELINE
 assert git(ROOT / '.semgrep-rule-snapshot', 'rev-parse', 'HEAD') == RULE_COMMIT
-assert git(ROOT, 'rev-parse', 'HEAD') == os.environ['GITHUB_SHA']
+SOURCE = os.environ.get('QELLY_SECURITY_SOURCE_SHA') or os.environ['GITHUB_SHA']
+assert git(ROOT, 'rev-parse', 'HEAD') == SOURCE
 assert os.environ.get('SEMGREP_SEND_METRICS') == 'off'
 assert not os.environ.get('SEMGREP_APP_TOKEN')
 rules, bindings, supplemental = [], [], []
@@ -59,6 +60,7 @@ for rel, p in supplemental:
         rules.append(rule)
 assert len(rules) == 201 and len({r['id'] for r in rules}) == 201
 bundle = json.dumps({'rules': rules}).encode()
+assert sha(bundle) == '375ae28e447cfee33240430a0caeaafd95a7495baf3f6736b32584b7dd2dccb3'
 print('QELLY_SECURITY_RULE_INVENTORY ' + json.dumps({'ruleCount': 201, 'ruleBundleSha256': sha(bundle), 'previous195RulesUnchanged': True, 'supplementalGitBlobs': expected_extra}), flush=True)
 config = OUT / 'rules.json'
 config.write_bytes(bundle)
