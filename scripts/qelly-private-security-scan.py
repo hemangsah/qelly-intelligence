@@ -23,7 +23,9 @@ for family in ['javascript', 'typescript', 'yaml/github-actions/security']:
         rel = p.relative_to(rule_root).as_posix()
         if '/security/' not in rel: continue
         if p.suffix == '.yml':
-            supplemental.append((rel, p))
+            extra_config = yaml.safe_load(p.read_text())
+            if isinstance(extra_config, dict) and isinstance(extra_config.get('rules'), list):
+                supplemental.append((rel, p))
             continue
         data = yaml.safe_load(p.read_text())
         if not isinstance(data, dict) or not isinstance(data.get('rules'), list): continue
@@ -41,7 +43,8 @@ expected_extra = {
  'typescript/aws-cdk/security/audit/awscdk-bucket-enforcessl.yml': '0204da3c9af87f515a2b0ccda15d421b855d16c0',
  'typescript/aws-cdk/security/audit/awscdk-sqs-unencryptedqueue.yml': 'fd336478c4da071fd45ed50bedb7ceefcae4912f',
  'typescript/aws-cdk/security/awscdk-bucket-grantpublicaccessmethod.yml': '56867655700723384d281ac1458d8bb45bb610d3',
- 'typescript/aws-cdk/security/awscdk-codebuild-project-public.yml': '61b50c383d51ea220b0ee1e27ff672e051d6dd7e'
+ 'typescript/aws-cdk/security/awscdk-codebuild-project-public.yml': '61b50c383d51ea220b0ee1e27ff672e051d6dd7e',
+ 'yaml/github-actions/security/audit/third-party-action-not-pinned-to-commit-sha.yml': '1abb49ed0c8711ac7546a1902635b6e46fb2b983'
 }
 assert {rel for rel, _ in supplemental} == set(expected_extra)
 for rel, p in supplemental:
@@ -54,9 +57,9 @@ for rel, p in supplemental:
         rule['id'] = rel.removesuffix('.yml').replace('/', '.') + '.' + original
         rule.setdefault('metadata', {})['qelly_original_rule_id'] = original
         rules.append(rule)
-assert len(rules) == 200 and len({r['id'] for r in rules}) == 200
+assert len(rules) == 201 and len({r['id'] for r in rules}) == 201
 bundle = json.dumps({'rules': rules}).encode()
-print('QELLY_SECURITY_RULE_INVENTORY ' + json.dumps({'ruleCount': 200, 'ruleBundleSha256': sha(bundle), 'previous195RulesUnchanged': True, 'supplementalGitBlobs': expected_extra}), flush=True)
+print('QELLY_SECURITY_RULE_INVENTORY ' + json.dumps({'ruleCount': 201, 'ruleBundleSha256': sha(bundle), 'previous195RulesUnchanged': True, 'supplementalGitBlobs': expected_extra}), flush=True)
 config = OUT / 'rules.json'
 config.write_bytes(bundle)
 (OUT / 'rule-bindings.json').write_text(json.dumps({'engine': ENGINE, 'ruleCommit': RULE_COMMIT, 'ruleCount': len(rules), 'ruleBundleSha256': sha(bundle), 'files': bindings, 'omittedYmlRules': 0, 'supplementalGitBlobs': expected_extra}))

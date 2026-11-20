@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 export const approvedBaseline='2f43f258e425dc18135332429f3f5bcff3af6bf2';
 export const pinnedRules='a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2';
-export const supplementalGitBlobs={'typescript/aws-cdk/security/audit/awscdk-bucket-encryption.yml':'54f1567b1ab5c24b25c2e8eb238e7703de72a16c','typescript/aws-cdk/security/audit/awscdk-bucket-enforcessl.yml':'0204da3c9af87f515a2b0ccda15d421b855d16c0','typescript/aws-cdk/security/audit/awscdk-sqs-unencryptedqueue.yml':'fd336478c4da071fd45ed50bedb7ceefcae4912f','typescript/aws-cdk/security/awscdk-bucket-grantpublicaccessmethod.yml':'56867655700723384d281ac1458d8bb45bb610d3','typescript/aws-cdk/security/awscdk-codebuild-project-public.yml':'61b50c383d51ea220b0ee1e27ff672e051d6dd7e'};
+export const supplementalGitBlobs={'typescript/aws-cdk/security/audit/awscdk-bucket-encryption.yml':'54f1567b1ab5c24b25c2e8eb238e7703de72a16c','typescript/aws-cdk/security/audit/awscdk-bucket-enforcessl.yml':'0204da3c9af87f515a2b0ccda15d421b855d16c0','typescript/aws-cdk/security/audit/awscdk-sqs-unencryptedqueue.yml':'fd336478c4da071fd45ed50bedb7ceefcae4912f','typescript/aws-cdk/security/awscdk-bucket-grantpublicaccessmethod.yml':'56867655700723384d281ac1458d8bb45bb610d3','typescript/aws-cdk/security/awscdk-codebuild-project-public.yml':'61b50c383d51ea220b0ee1e27ff672e051d6dd7e','yaml/github-actions/security/audit/third-party-action-not-pinned-to-commit-sha.yml':'1abb49ed0c8711ac7546a1902635b6e46fb2b983'};
 function counts(rows){const values=new Map();for(const row of rows){assert.match(row.key,/^[a-f0-9]{64}$/);values.set(row.key,(values.get(row.key)||0)+1);}return values;}
 function introduced(baseline,candidate){const remaining=counts(baseline),added=[];for(const row of candidate){if(remaining.get(row.key))remaining.set(row.key,remaining.get(row.key)-1);else added.push(row);}return added;}
 function validateArm(arm){
@@ -18,7 +18,7 @@ export function comparePrivateSecurityEvidence(baseline,candidate,policy){
  assert.equal(policy.baseline,approvedBaseline);assert.equal(baseline.source,approvedBaseline);
  assert.equal(policy.ruleCommit,pinnedRules);assert.equal(policy.engine,'1.186.0');assert.equal(policy.metrics,'off');assert.equal(policy.platformLogin,false);
  assert.match(policy.candidate,/^[a-f0-9]{40}$/);assert.equal(candidate.source,policy.candidate);assert.notEqual(candidate.source,approvedBaseline);
- assert.equal(policy.ruleCount,200);assert.deepEqual(policy.supplementalGitBlobs,supplementalGitBlobs);assert.match(policy.ruleBundleSha256,/^[a-f0-9]{64}$/);assert.equal(baseline.ruleBundleSha256,policy.ruleBundleSha256);assert.equal(candidate.ruleBundleSha256,policy.ruleBundleSha256);
+ assert.equal(policy.ruleCount,201);assert.deepEqual(policy.supplementalGitBlobs,supplementalGitBlobs);assert.match(policy.ruleBundleSha256,/^[a-f0-9]{64}$/);assert.equal(baseline.ruleBundleSha256,policy.ruleBundleSha256);assert.equal(candidate.ruleBundleSha256,policy.ruleBundleSha256);
  assert.equal(policy.userAuthorizedLegacyBaseline,true,'Explicit security policy authorization required');
  validateArm(baseline);validateArm(candidate);
  assert.equal(baseline.findings.length,1448,'Baseline alert inventory must be reconciled');assert.equal(baseline.errors.length,28,'Baseline parser inventory must be reconciled');
