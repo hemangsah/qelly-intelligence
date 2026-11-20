@@ -15,14 +15,16 @@ assert git(ROOT / '.semgrep-rule-snapshot', 'rev-parse', 'HEAD') == RULE_COMMIT
 assert git(ROOT, 'rev-parse', 'HEAD') == os.environ['GITHUB_SHA']
 assert os.environ.get('SEMGREP_SEND_METRICS') == 'off'
 assert not os.environ.get('SEMGREP_APP_TOKEN')
-rules, bindings, omitted = [], [], []
+rules, bindings, supplemental = [], [], []
 rule_root = ROOT / '.semgrep-rule-snapshot'
 for family in ['javascript', 'typescript', 'yaml/github-actions/security']:
     for p in sorted((rule_root / family).rglob('*')):
         if not p.is_file() or p.suffix not in ['.yaml', '.yml']: continue
         rel = p.relative_to(rule_root).as_posix()
         if '/security/' not in rel: continue
-        assert p.suffix == '.yaml', 'New .yml rule inventory requires explicit reconciliation'
+        if p.suffix == '.yml':
+            supplemental.append((rel, p))
+            continue
         data = yaml.safe_load(p.read_text())
         if not isinstance(data, dict) or not isinstance(data.get('rules'), list): continue
         bindings.append({'path': rel, 'sha256': sha(p.read_bytes())})
@@ -34,9 +36,30 @@ for family in ['javascript', 'typescript', 'yaml/github-actions/security']:
 assert len(rules) == 195 and len({r['id'] for r in rules}) == 195
 bundle = json.dumps({'rules': rules}).encode()
 assert sha(bundle) == 'b99237534b4fc7cb85706c750966d3b8ac4c914b9e2df182a32b48c5e2a1706b'
+expected_extra = {
+ 'typescript/aws-cdk/security/audit/awscdk-bucket-encryption.yml': '54f1567b1ab5c24b25c2e8eb238e7703de72a16c',
+ 'typescript/aws-cdk/security/audit/awscdk-bucket-enforcessl.yml': '0204da3c9af87f515a2b0ccda15d421b855d16c0',
+ 'typescript/aws-cdk/security/audit/awscdk-sqs-unencryptedqueue.yml': 'fd336478c4da071fd45ed50bedb7ceefcae4912f',
+ 'typescript/aws-cdk/security/awscdk-bucket-grantpublicaccessmethod.yml': '56867655700723384d281ac1458d8bb45bb610d3',
+ 'typescript/aws-cdk/security/awscdk-codebuild-project-public.yml': '61b50c383d51ea220b0ee1e27ff672e051d6dd7e'
+}
+assert {rel for rel, _ in supplemental} == set(expected_extra)
+for rel, p in supplemental:
+    assert git(rule_root, 'hash-object', rel) == expected_extra[rel]
+    data = yaml.safe_load(p.read_text())
+    assert isinstance(data, dict) and len(data['rules']) == 1
+    bindings.append({'path': rel, 'sha256': sha(p.read_bytes())})
+    for rule in data['rules']:
+        original = rule['id']
+        rule['id'] = rel.removesuffix('.yml').replace('/', '.') + '.' + original
+        rule.setdefault('metadata', {})['qelly_original_rule_id'] = original
+        rules.append(rule)
+assert len(rules) == 200 and len({r['id'] for r in rules}) == 200
+bundle = json.dumps({'rules': rules}).encode()
+print('QELLY_SECURITY_RULE_INVENTORY ' + json.dumps({'ruleCount': 200, 'ruleBundleSha256': sha(bundle), 'previous195RulesUnchanged': True, 'supplementalGitBlobs': expected_extra}), flush=True)
 config = OUT / 'rules.json'
 config.write_bytes(bundle)
-(OUT / 'rule-bindings.json').write_text(json.dumps({'engine': ENGINE, 'ruleCommit': RULE_COMMIT, 'ruleCount': len(rules), 'ruleBundleSha256': sha(bundle), 'files': bindings, 'omittedYmlRules': 0}))
+(OUT / 'rule-bindings.json').write_text(json.dumps({'engine': ENGINE, 'ruleCommit': RULE_COMMIT, 'ruleCount': len(rules), 'ruleBundleSha256': sha(bundle), 'files': bindings, 'omittedYmlRules': 0, 'supplementalGitBlobs': expected_extra}))
 command = ['semgrep', 'scan', '--oss-only', '--metrics=off', '--disable-version-check', '--strict', '--error', '--jobs=2', '--timeout=60', '--max-target-bytes=0', '--no-git-ignore', '--config', str(config)]
 scope = ['apps', 'functions', 'src', 'scripts', 'packages', 'supabase', 'tests', '.github']
 arms = {}
@@ -67,7 +90,7 @@ for arm, root in [('baseline', ROOT / '.security-baseline'), ('candidate', ROOT)
         kind = kind[0] if isinstance(kind, list) else kind
         key = sha(json.dumps([kind, path, source], sort_keys=True).encode())
         errors.append({'key': key, 'path': path, 'type': kind, 'code': e.get('code'), 'sourceFileSha256': sha(file.read_bytes())})
-    arms[arm] = {'source': git(root, 'rev-parse', 'HEAD'), 'exitCode': run.returncode, 'scannedPaths': report.get('paths', {}).get('scanned', []), 'findings': findings, 'errors': errors, 'resultSha256': sha(output.read_bytes())}
+    arms[arm] = {'source': git(root, 'rev-parse', 'HEAD'), 'exitCode': run.returncode, 'scannedPaths': report.get('paths', {}).get('scanned', []), 'findings': findings, 'errors': errors, 'resultSha256': sha(output.read_bytes()), 'ruleBundleSha256': sha(bundle)}
     (OUT / (arm + '-normalized.json')).write_text(json.dumps(arms[arm]))
     print('QELLY_SECURITY_ARM ' + json.dumps({'arm': arm, 'source': arms[arm]['source'], 'files': len(arms[arm]['scannedPaths']), 'alerts': len(findings), 'scanGaps': len(errors), 'rawSha256': arms[arm]['resultSha256']}), flush=True)
 
