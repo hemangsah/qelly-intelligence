@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { startServer } from './release-a5-evidence-server.mjs';
 
@@ -7,7 +8,7 @@ const out='preview/chat-keyboard-e2e';
 await mkdir(out,{recursive:true});
 const server=await startServer({port:0,host:'127.0.0.1'});
 const browser=await chromium.launch({headless:true,executablePath:process.env.QELLY_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
-const results=[];
+const results=[],specialistReceiptResults=[];
 try{
   for(const route of ['mt5-report-analyzer','decision-provenance','news-research']){
     for(const width of [1440,390,320])for(const appearance of ['dark','light']){
@@ -176,9 +177,56 @@ try{
       }finally{await context.close();}
     }
   }
+  // Exercise the actual instrument brief, including evidence that contains no controls.
+  // These six cases extend the original 18 Chat cases; none of those cases is replaced.
+  for(const width of [1440,390,320])for(const appearance of ['dark','light']){
+    const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});
+    await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
+    const page=await context.newPage(),pageErrors=[];let protectedWrites=0;
+    page.on('pageerror',error=>pageErrors.push(error.message));
+    await context.route('**/api/**',async request=>{
+      if(!['GET','HEAD'].includes(request.request().method())){protectedWrites++;return request.abort('blockedbyclient');}
+      if(new URL(request.request().url()).pathname==='/api/v1/user/layout-preferences'){
+        const response=await request.fetch(),preferences=await response.json();return request.fulfill({response,json:{...preferences,appearance}});
+      }
+      return request.continue();
+    });
+    const moveTarget=async selector=>{
+      const delta=await page.locator(selector).evaluate(node=>{const launcher=document.querySelector('[data-q-ai-launcher]'),box=launcher.getBoundingClientRect(),bottom=Number.parseFloat(getComputedStyle(launcher).bottom)||0;return node.getBoundingClientRect().top-(innerHeight-bottom-box.height+4);});
+      await page.mouse.move(5,450);await page.mouse.wheel(0,delta);
+      await page.waitForFunction(selector=>{const launcher=document.querySelector('[data-q-ai-launcher]'),box=launcher.getBoundingClientRect(),bottom=Number.parseFloat(getComputedStyle(launcher).bottom)||0,dock={left:(innerWidth-box.width)/2,right:(innerWidth+box.width)/2,top:innerHeight-bottom-box.height,bottom:innerHeight-bottom},target=document.querySelector(selector)?.getBoundingClientRect();return target&&Math.min(dock.right,target.right)-Math.max(dock.left,target.left)>1&&Math.min(dock.bottom,target.bottom)-Math.max(dock.top,target.top)>1;},selector,{timeout:10000});
+    };
+    const collision=async selector=>{
+      await moveTarget(selector);
+      await page.waitForFunction(()=>document.querySelector('.q-ai-root').dataset.clearance==='content'&&Number(getComputedStyle(document.querySelector('[data-q-ai-launcher]')).opacity)===0,{},{timeout:10000});
+      return page.locator(selector).evaluate(node=>{
+        const root=document.querySelector('.q-ai-root'),launcher=root.querySelector('[data-q-ai-launcher]'),box=launcher.getBoundingClientRect(),style=getComputedStyle(launcher),bottom=Number.parseFloat(style.bottom)||0,target=node.getBoundingClientRect(),dock={left:(innerWidth-box.width)/2,right:(innerWidth+box.width)/2,top:innerHeight-bottom-box.height,bottom:innerHeight-bottom};
+        const overlapWidth=Math.min(dock.right,target.right)-Math.max(dock.left,target.left),overlapHeight=Math.min(dock.bottom,target.bottom)-Math.max(dock.top,target.top),hit=document.elementFromPoint((Math.max(dock.left,target.left)+Math.min(dock.right,target.right))/2,(Math.max(dock.top,target.top)+Math.min(dock.bottom,target.bottom))/2);
+        return{state:root.dataset.clearance,opacity:Number(style.opacity),pointerEvents:style.pointerEvents,tabIndex:launcher.tabIndex,ariaHidden:launcher.getAttribute('aria-hidden'),overlapWidth,overlapHeight,evidenceReceivesHit:!!hit&&!!hit.closest('.q-ai-receipt,.q-ai-ledger')};
+      });
+    };
+    try{
+      await page.goto('http://127.0.0.1:'+server.port+'/#/asset-intelligence',{waitUntil:'domcontentloaded'});
+      await page.locator('.q-ai-receipt').waitFor({state:'visible',timeout:30000});
+      await page.waitForFunction(value=>document.documentElement.dataset.resolvedAppearance===value&&document.documentElement.dataset.appReady==='true'&&document.documentElement.dataset.brandReady==='true',appearance);
+      const features=page.locator('button[aria-controls="q-feature-navigation"]');if(await features.getAttribute('aria-expanded')==='true')await features.click();
+      await page.getByLabel('Working thesis',{exact:true}).fill('audit'.repeat(72));await page.getByLabel('Invalidation condition',{exact:true}).fill('verify'.repeat(60));
+      const receipt=await collision('.q-ai-receipt dl div:last-child dd');
+      for(const state of [receipt]){assert.equal(state.state,'content');assert.equal(state.opacity,0);assert.equal(state.pointerEvents,'none');assert.equal(state.tabIndex,-1);assert.equal(state.ariaHidden,'true');assert.equal(state.evidenceReceivesHit,true);assert.ok(state.overlapWidth>1&&state.overlapHeight>1);}
+      await page.keyboard.press('Control+/');const panel=page.locator('[data-q-ai-assistant]');await panel.waitFor({state:'visible'});assert.equal(await panel.locator('[data-q-ai-form] textarea').inputValue(),'');await panel.locator('[data-q-ai-close]').click();await panel.waitFor({state:'hidden'});
+      const image='asset-receipt-'+width+'-'+appearance+'.png',png=await page.screenshot({path:out+'/'+image,fullPage:false});
+      const ledger=await collision('.q-ai-ledger article:first-child');assert.equal(ledger.evidenceReceivesHit,true);assert.equal(ledger.pointerEvents,'none');assert.equal(ledger.ariaHidden,'true');assert.equal(ledger.tabIndex,-1);
+      await moveTarget('.q-ai-lenses h2');
+      await page.waitForFunction(()=>document.querySelector('.q-ai-root').dataset.clearance==='clear'&&Number(getComputedStyle(document.querySelector('[data-q-ai-launcher]')).opacity)===1,{},{timeout:10000});
+      const restored=await page.locator('[data-q-ai-launcher]').evaluate(node=>({state:node.closest('.q-ai-root').dataset.clearance,opacity:Number(getComputedStyle(node).opacity),tabIndex:node.tabIndex,ariaHidden:node.getAttribute('aria-hidden')}));assert.equal(restored.tabIndex,0);assert.equal(restored.ariaHidden,'false');
+      assert.equal(protectedWrites,0);assert.deepEqual(pageErrors,[]);
+      specialistReceiptResults.push({source:process.env.QELLY_SCREEN_EVIDENCE_SHA,route:'asset-intelligence',width,height:900,appearance,status:'passed',protectedWrites,pageErrors,receipt,ledger,restored,shortcutOpenedWhileHidden:true,screenshot:{file:image,width,height:900,sha256:createHash('sha256').update(png).digest('hex')}});
+    }catch(error){console.error(JSON.stringify({specialistReceiptCase:'failed',width,appearance,error:String(error.message),pageErrors,protectedWrites}));throw error;}finally{await context.close();}
+  }
+
 }finally{
-  const status=results.length===18&&results.every(item=>item.status==='passed')?'passed':'failed';
-  await writeFile(`${out}/report.json`,JSON.stringify({schema:'qelly.chat.keyboard-acceptance/1.0',releaseSha:process.env.QELLY_SCREEN_EVIDENCE_SHA||null,fixture:'isolated browser fixture; no chat messages sent',cases:results.length,expectedCases:18,results,status},null,2)+'\n');
+  const status=results.length===18&&results.every(item=>item.status==='passed')&&specialistReceiptResults.length===6&&specialistReceiptResults.every(item=>item.status==='passed')?'passed':'failed';
+  await writeFile(`${out}/report.json`,JSON.stringify({schema:'qelly.chat.keyboard-acceptance/1.0',releaseSha:process.env.QELLY_SCREEN_EVIDENCE_SHA||null,fixture:'isolated browser fixture; no chat messages sent',cases:results.length,expectedCases:18,results,specialistReceiptCases:specialistReceiptResults.length,expectedSpecialistReceiptCases:6,specialistReceiptResults,status},null,2)+'\n');
   console.log(JSON.stringify({chatKeyboardCases:results.length,status}));
   await browser.close();await new Promise(resolve=>server.server.close(resolve));
   await new Promise(resolve=>server.evidenceUpstream.server.close(resolve));
