@@ -38,4 +38,8 @@ try{
   }assert.equal(writes,0);await context.close();
  }
  const report={schema:'qelly.account-assurance.diagnostic/1.0',status:'passed',source,bindings,contexts:24,results,browserVersion:browser.version(),presenterFixture:true,realSignedInSessionTested:false,securityOperationsSubmitted:false,productionAccepted:false};await writeFile(out+'/report.json',JSON.stringify(report,null,2));
+ // A compact text diagnostic survives an artifact-service outage. It grants no
+ // independent publication or visual acceptance; PNGs still require upload.
+ const rules=[...new Map(results.flatMap(r=>r.fontRules).map(r=>[JSON.stringify(r),r])).values()];
+ console.log('QELLY_ASSURANCE_COMPACT '+JSON.stringify({schema:report.schema,source,bindings,contexts:24,browserVersion:report.browserVersion,presenterFixture:true,realSignedInSessionTested:false,securityOperationsSubmitted:false,independentPublicationPassed:false,productionAccepted:false,fontRules:rules,results:results.map(({route,appearance,width,texts,surfaces,buttons,overflow,navigation,writes,image})=>({route,appearance,width,minimumFont:Math.min(...texts.map(t=>t.font)),smallText:texts.filter(t=>t.font<14),engineeringCopyOccurrences:texts.filter(t=>/Cloudflare|Supabase|canonical|local-runtime|previous interface|earlier local|server ceremony|production API|endpoint/i.test(t.text)).length,surfaces,buttons,overflow,navigation,writes,image}))}));
 }catch(e){await writeFile(out+'/failure.json',JSON.stringify({message:e.message,stack:e.stack}));await active?.screenshot({path:out+'/failure.png',fullPage:true}).catch(()=>{});throw e;}finally{await browser.close();await new Promise(r=>server.server.close(r));await new Promise(r=>server.evidenceUpstream.server.close(r));}
