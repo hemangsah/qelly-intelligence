@@ -1,4 +1,4 @@
-name: Account Security Presentation Paired Diagnostic
+name: Account Security Presentation Private Evidence Diagnostic
 on:
   workflow_dispatch:
     inputs:
@@ -11,6 +11,8 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +57,8 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: '3.12'
+      - name: Check transport metadata and adversarial archive rejection
+        run: node --test .account-runner/tests/qelly-private-evidence-transport.test.mjs
       - name: Guard current product source
         run: |
           test '${{ inputs.production_sha }}' = '2f43f258e425dc18135332429f3f5bcff3af6bf2'
@@ -81,17 +85,21 @@ jobs:
           cp .account-runner/scripts/qelly-account-assurance-diagnostic.mjs scripts/qelly-account-assurance-diagnostic.mjs
           cp .account-runner/scripts/qelly-account-assurance-bindings.mjs scripts/qelly-account-assurance-bindings.mjs
           node scripts/qelly-account-assurance-diagnostic.mjs
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - name: Publish exact UI comparison to private release storage
         if: always()
-        with:
-          name: qelly-account-editorial-assurance-${{ matrix.expected }}-${{ github.sha }}
-          path: preview/account-assurance-diagnostic
-          if-no-files-found: error
-          retention-days: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_GROUP: assurance-${{ matrix.expected }}
+        run: node .account-runner/scripts/qelly-private-evidence-transport.mjs upload 'qelly-account-editorial-assurance-${{ matrix.expected }}-${{ github.sha }}' preview/account-assurance-diagnostic
   verify-published:
     needs: inspect
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      receipt_base64: ${{ steps.export.outputs.receipt_base64 }}
+      receipt_sha256: ${{ steps.export.outputs.receipt_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -99,21 +107,58 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '22'
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: qelly-account-editorial-assurance-baseline-${{ github.sha }}
-          path: ${{ runner.temp }}/assurance/baseline
-          digest-mismatch: error
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: qelly-account-editorial-assurance-candidate-${{ github.sha }}
-          path: ${{ runner.temp }}/assurance/candidate
-          digest-mismatch: error
+      - name: Download and verify private baseline evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_GROUP: assurance-baseline
+        run: node scripts/qelly-private-evidence-transport.mjs download 'qelly-account-editorial-assurance-baseline-${{ github.sha }}' "$RUNNER_TEMP/assurance/baseline"
+      - name: Download and verify private candidate evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_GROUP: assurance-candidate
+        run: node scripts/qelly-private-evidence-transport.mjs download 'qelly-account-editorial-assurance-candidate-${{ github.sha }}' "$RUNNER_TEMP/assurance/candidate"
       - name: Independently verify both source bindings,24 layouts per arm and48 decoded PNGs
         run: node scripts/qelly-account-assurance-report.mjs "$RUNNER_TEMP/assurance" '${{ inputs.production_sha }}' '${{ github.sha }}'
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - name: Export compact independent receipt
+        id: export
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFile,appendFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const b=await readFile(process.env.RUNNER_TEMP+'/assurance/receipt.json');
+          if(b.length>100000)throw new Error('Receipt too large for job output');
+          await appendFile(process.env.GITHUB_OUTPUT,'receipt_base64='+b.toString('base64')+'\nreceipt_sha256='+createHash('sha256').update(b).digest('hex')+'\n');
+          console.log('QELLY_ASSURANCE_PRIVATE_RECEIPT '+b.toString());
+          NODE
+  publish-receipt:
+    needs: verify-published
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          name: qelly-account-editorial-assurance-receipt-${{ github.sha }}
-          path: ${{ runner.temp }}/assurance/receipt.json
-          if-no-files-found: error
-          retention-days: 7
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Recover exact read-only verifier receipt
+        env:
+          RECEIPT_BASE64: ${{ needs.verify-published.outputs.receipt_base64 }}
+          RECEIPT_SHA256: ${{ needs.verify-published.outputs.receipt_sha256 }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {writeFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const b=Buffer.from(process.env.RECEIPT_BASE64,'base64');
+          assert.equal(createHash('sha256').update(b).digest('hex'),process.env.RECEIPT_SHA256);
+          const r=JSON.parse(b);assert.equal(r.head,process.env.GITHUB_SHA);assert.equal(r.decodedImages,48);assert.equal(r.productionAccepted,false);
+          await writeFile(process.env.RUNNER_TEMP+'/receipt.json',b);
+          NODE
+      - name: Publish read-only verification receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_GROUP: assurance-receipt
+        run: node scripts/qelly-private-evidence-transport.mjs upload 'qelly-account-editorial-assurance-receipt-${{ github.sha }}' "$RUNNER_TEMP/receipt.json"
