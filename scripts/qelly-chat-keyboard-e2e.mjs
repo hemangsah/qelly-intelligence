@@ -211,9 +211,13 @@ try{
       await page.waitForFunction(value=>document.documentElement.dataset.resolvedAppearance===value&&document.documentElement.dataset.appReady==='true'&&document.documentElement.dataset.brandReady==='true',appearance);
       const features=page.locator('button[aria-controls="q-feature-navigation"]');if(await features.getAttribute('aria-expanded')==='true')await features.click();
       await page.getByLabel('Working thesis',{exact:true}).fill('audit'.repeat(72));await page.getByLabel('Invalidation condition',{exact:true}).fill('verify'.repeat(60));
-      const receipt=await collision('.q-ai-receipt dl div:last-child dd');
+      let receipt=await collision('.q-ai-receipt dl div:last-child dd');
       for(const state of [receipt]){assert.equal(state.state,'content');assert.equal(state.opacity,0);assert.equal(state.pointerEvents,'none');assert.equal(state.tabIndex,-1);assert.equal(state.ariaHidden,'true');assert.equal(state.evidenceReceivesHit,true);assert.ok(state.overlapWidth>1&&state.overlapHeight>1);}
       await page.keyboard.press('Control+/');const panel=page.locator('[data-q-ai-assistant]');await panel.waitFor({state:'visible'});assert.equal(await panel.locator('[data-q-ai-form] textarea').inputValue(),'');await panel.locator('[data-q-ai-close]').click();await panel.waitFor({state:'hidden'});
+      // Closing Chat restores form focus and may scroll the document. Re-establish
+      // the actual collision and bind the recorded geometry to the following PNG.
+      receipt=await collision('.q-ai-receipt dl div:last-child dd');
+      for(const state of [receipt]){assert.equal(state.state,'content');assert.equal(state.opacity,0);assert.equal(state.pointerEvents,'none');assert.equal(state.tabIndex,-1);assert.equal(state.ariaHidden,'true');assert.equal(state.evidenceReceivesHit,true);assert.ok(state.overlapWidth>1&&state.overlapHeight>1);}
       const image='asset-receipt-'+width+'-'+appearance+'.png',png=await page.screenshot({path:out+'/'+image,fullPage:false});
       const ledger=await collision('.q-ai-ledger article:first-child');assert.equal(ledger.evidenceReceivesHit,true);assert.equal(ledger.pointerEvents,'none');assert.equal(ledger.ariaHidden,'true');assert.equal(ledger.tabIndex,-1);
       await moveTarget('.q-ai-lenses h2');
