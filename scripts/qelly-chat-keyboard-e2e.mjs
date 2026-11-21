@@ -8,7 +8,7 @@ const out='preview/chat-keyboard-e2e';
 await mkdir(out,{recursive:true});
 const server=await startServer({port:0,host:'127.0.0.1'});
 const browser=await chromium.launch({headless:true,executablePath:process.env.QELLY_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
-const results=[],specialistReceiptResults=[];
+const results=[],specialistReceiptResults=[],specialistReceiptFailures=[];
 try{
   for(const route of ['mt5-report-analyzer','decision-provenance','news-research']){
     for(const width of [1440,390,320])for(const appearance of ['dark','light']){
@@ -182,12 +182,22 @@ try{
   for(const width of [1440,390,320])for(const appearance of ['dark','light']){
     const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});
     await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
-    const page=await context.newPage(),pageErrors=[];let protectedWrites=0;
+    const page=await context.newPage(),pageErrors=[],fixturePreferenceWriteRequests=[],fixturePreferencePromises=[];
+    const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/user/layout-preferences';
+    let protectedWrites=0,fixturePreferenceWrites=0,appearanceControlInitiallyDisabled=null,appearanceFallbackClicked=false,readiness=null,stage='navigate';
     page.on('pageerror',error=>pageErrors.push(error.message));
-    await context.route('**/api/**',async request=>{
-      if(!['GET','HEAD'].includes(request.request().method())){protectedWrites++;return request.abort('blockedbyclient');}
-      if(new URL(request.request().url()).pathname==='/api/v1/user/layout-preferences'){
-        const response=await request.fetch(),preferences=await response.json();return request.fulfill({response,json:{...preferences,appearance}});
+    await context.route('**/*',async request=>{
+      const url=new URL(request.request().url()),method=request.request().method();
+      const preferenceFixture=url.origin===fixtureOrigin&&url.pathname===preferencePath&&!url.search&&!url.hash&&!url.username&&!url.password;
+      if(!['GET','HEAD'].includes(method)){
+        if(!preferenceFixture||!['POST','PUT','PATCH'].includes(method)){protectedWrites++;return request.abort('blockedbyclient');}
+        fixturePreferenceWrites++;
+        const record={method,origin:url.origin,path:url.pathname,transport:'isolated-loopback-fixture',responseStatus:null};fixturePreferenceWriteRequests.push(record);
+        const pending=(async()=>{const response=await request.fetch({maxRedirects:0});record.responseStatus=response.status();assert.equal(new URL(response.url()).origin,fixtureOrigin);assert.ok(record.responseStatus<300||record.responseStatus>=400,'Isolated preference writes must not redirect');return request.fulfill({response});})();
+        fixturePreferencePromises.push(pending);return pending;
+      }
+      if(method==='GET'&&preferenceFixture){
+        const response=await request.fetch({maxRedirects:0});assert.equal(new URL(response.url()).origin,fixtureOrigin);assert.ok(response.status()<300||response.status()>=400,'Isolated preference reads must not redirect');const preferences=await response.json();return request.fulfill({response,json:{...preferences,appearance}});
       }
       return request.continue();
     });
@@ -207,30 +217,43 @@ try{
     };
     try{
       await page.goto('http://127.0.0.1:'+server.port+'/#/asset-intelligence',{waitUntil:'domcontentloaded'});
+      stage='receipt-readiness';
+      await page.locator('main#main h1').waitFor({state:'visible',timeout:30000});
       await page.locator('.q-ai-receipt').waitFor({state:'visible',timeout:30000});
-      await page.waitForFunction(value=>document.documentElement.dataset.resolvedAppearance===value&&document.documentElement.dataset.appReady==='true'&&document.documentElement.dataset.brandReady==='true',appearance);
+      await page.locator('[data-q-ai-launcher]').waitFor({state:'attached'});
+      stage='appearance-control';const trigger=page.locator('[data-v8-appearance]');await trigger.waitFor({state:'visible'});appearanceControlInitiallyDisabled=await trigger.evaluate(node=>node.disabled);
+      if(await page.locator('html').getAttribute('data-resolved-appearance')!==appearance){stage='appearance-click';await page.getByRole('button',{name:'Switch to '+appearance+' appearance',exact:true}).click();appearanceFallbackClicked=true;}
+      stage='appearance-readiness';await page.waitForFunction(value=>document.documentElement.dataset.resolvedAppearance===value,appearance);
+      stage='application-readiness';await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true'&&document.documentElement.dataset.brandReady==='true');await page.locator('.qelly-opening').waitFor({state:'hidden'});
+      readiness=await page.locator('html').evaluate(node=>({resolvedAppearance:node.dataset.resolvedAppearance,appReady:node.dataset.appReady==='true',brandReady:node.dataset.brandReady==='true'}));assert.equal(readiness.resolvedAppearance,appearance);assert.equal(readiness.appReady,true);assert.equal(readiness.brandReady,true);
       const features=page.locator('button[aria-controls="q-feature-navigation"]');if(await features.getAttribute('aria-expanded')==='true')await features.click();
       await page.getByLabel('Working thesis',{exact:true}).fill('audit'.repeat(72));await page.getByLabel('Invalidation condition',{exact:true}).fill('verify'.repeat(60));
+      stage='receipt-collision';
       let receipt=await collision('.q-ai-receipt dl div:last-child dd');
       for(const state of [receipt]){assert.equal(state.state,'content');assert.equal(state.opacity,0);assert.equal(state.pointerEvents,'none');assert.equal(state.tabIndex,-1);assert.equal(state.ariaHidden,'true');assert.equal(state.evidenceReceivesHit,true);assert.ok(state.overlapWidth>1&&state.overlapHeight>1);}
-      await page.keyboard.press('Control+/');const panel=page.locator('[data-q-ai-assistant]');await panel.waitFor({state:'visible'});assert.equal(await panel.locator('[data-q-ai-form] textarea').inputValue(),'');await panel.locator('[data-q-ai-close]').click();await panel.waitFor({state:'hidden'});
+      stage='keyboard-shortcut';await page.keyboard.press('Control+/');const panel=page.locator('[data-q-ai-assistant]');await panel.waitFor({state:'visible'});assert.equal(await panel.locator('[data-q-ai-form] textarea').inputValue(),'');await panel.locator('[data-q-ai-close]').click();await panel.waitFor({state:'hidden'});
       // Closing Chat restores form focus and may scroll the document. Re-establish
       // the actual collision and bind the recorded geometry to the following PNG.
-      receipt=await collision('.q-ai-receipt dl div:last-child dd');
+      stage='receipt-image';receipt=await collision('.q-ai-receipt dl div:last-child dd');
       for(const state of [receipt]){assert.equal(state.state,'content');assert.equal(state.opacity,0);assert.equal(state.pointerEvents,'none');assert.equal(state.tabIndex,-1);assert.equal(state.ariaHidden,'true');assert.equal(state.evidenceReceivesHit,true);assert.ok(state.overlapWidth>1&&state.overlapHeight>1);}
       const image='asset-receipt-'+width+'-'+appearance+'.png',png=await page.screenshot({path:out+'/'+image,fullPage:false});
-      const ledger=await collision('.q-ai-ledger article:first-child');assert.equal(ledger.evidenceReceivesHit,true);assert.equal(ledger.pointerEvents,'none');assert.equal(ledger.ariaHidden,'true');assert.equal(ledger.tabIndex,-1);
+      stage='ledger-collision';const ledger=await collision('.q-ai-ledger article:first-child');assert.equal(ledger.evidenceReceivesHit,true);assert.equal(ledger.pointerEvents,'none');assert.equal(ledger.ariaHidden,'true');assert.equal(ledger.tabIndex,-1);
+      stage='dock-restoration';
       await moveTarget('.q-ai-lenses h2');
       await page.waitForFunction(()=>document.querySelector('.q-ai-root').dataset.clearance==='clear'&&Number(getComputedStyle(document.querySelector('[data-q-ai-launcher]')).opacity)===1,{},{timeout:10000});
       const restored=await page.locator('[data-q-ai-launcher]').evaluate(node=>({state:node.closest('.q-ai-root').dataset.clearance,opacity:Number(getComputedStyle(node).opacity),tabIndex:node.tabIndex,ariaHidden:node.getAttribute('aria-hidden')}));assert.equal(restored.tabIndex,0);assert.equal(restored.ariaHidden,'false');
-      assert.equal(protectedWrites,0);assert.deepEqual(pageErrors,[]);
-      specialistReceiptResults.push({source:process.env.QELLY_SCREEN_EVIDENCE_SHA,route:'asset-intelligence',width,height:900,appearance,status:'passed',protectedWrites,pageErrors,receipt,ledger,restored,shortcutOpenedWhileHidden:true,screenshot:{file:image,width,height:900,sha256:createHash('sha256').update(png).digest('hex')}});
-    }catch(error){console.error(JSON.stringify({specialistReceiptCase:'failed',width,appearance,error:String(error.message),pageErrors,protectedWrites}));throw error;}finally{await context.close();}
+      stage='write-boundary';await Promise.all(fixturePreferencePromises);assert.equal(protectedWrites,0);assert.deepEqual(pageErrors,[]);assert.equal(fixturePreferenceWrites,fixturePreferenceWriteRequests.length);
+      specialistReceiptResults.push({source:process.env.QELLY_SCREEN_EVIDENCE_SHA,route:'asset-intelligence',width,height:900,appearance,status:'passed',readiness,appearanceControlInitiallyDisabled,appearanceFallbackClicked,protectedWrites,fixturePort:server.port,fixturePreferenceWrites,fixturePreferenceWriteRequests,pageErrors,receipt,ledger,restored,shortcutOpenedWhileHidden:true,screenshot:{file:image,width,height:900,sha256:createHash('sha256').update(png).digest('hex')}});
+    }catch(error){
+      const attrs=await page.evaluate(()=>{const root=document.documentElement,button=document.querySelector('[data-v8-appearance]'),opening=document.querySelector('.qelly-opening');return{route:location.hash,documentReady:document.readyState,resolvedAppearance:root.dataset.resolvedAppearance??null,appReady:root.dataset.appReady??null,brandReady:root.dataset.brandReady??null,appearanceButton:button?{disabled:button.disabled,ariaLabel:button.getAttribute('aria-label'),title:button.getAttribute('title')}:null,openingHidden:!opening||opening.hidden||getComputedStyle(opening).display==='none'||getComputedStyle(opening).visibility==='hidden'};}).catch(()=>({unavailable:true}));
+      const diagnostic={specialistReceiptCase:'failed',source:process.env.QELLY_SCREEN_EVIDENCE_SHA,width,appearance,stage,error:String(error.message),pageErrors,protectedWrites,fixturePort:server.port,fixturePreferenceWrites,fixturePreferenceWriteRequests,appearanceControlInitiallyDisabled,appearanceFallbackClicked,readiness,attrs};specialistReceiptFailures.push(diagnostic);console.error(JSON.stringify(diagnostic));
+      await page.screenshot({path:out+'/asset-receipt-'+width+'-'+appearance+'-failed.png',fullPage:true}).catch(()=>{});throw error;
+    }finally{await context.close();}
   }
 
 }finally{
-  const status=results.length===18&&results.every(item=>item.status==='passed')&&specialistReceiptResults.length===6&&specialistReceiptResults.every(item=>item.status==='passed')?'passed':'failed';
-  await writeFile(`${out}/report.json`,JSON.stringify({schema:'qelly.chat.keyboard-acceptance/1.0',releaseSha:process.env.QELLY_SCREEN_EVIDENCE_SHA||null,fixture:'isolated browser fixture; no chat messages sent',cases:results.length,expectedCases:18,results,specialistReceiptCases:specialistReceiptResults.length,expectedSpecialistReceiptCases:6,specialistReceiptResults,status},null,2)+'\n');
+  const status=results.length===18&&results.every(item=>item.status==='passed')&&specialistReceiptResults.length===6&&specialistReceiptResults.every(item=>item.status==='passed')&&specialistReceiptFailures.length===0?'passed':'failed';
+  await writeFile(`${out}/report.json`,JSON.stringify({schema:'qelly.chat.keyboard-acceptance/1.0',releaseSha:process.env.QELLY_SCREEN_EVIDENCE_SHA||null,fixture:'isolated browser fixture; no chat messages sent',cases:results.length,expectedCases:18,results,specialistReceiptCases:specialistReceiptResults.length,expectedSpecialistReceiptCases:6,specialistReceiptResults,specialistReceiptFailures,status},null,2)+'\n');
   console.log(JSON.stringify({chatKeyboardCases:results.length,status}));
   await browser.close();await new Promise(resolve=>server.server.close(resolve));
   await new Promise(resolve=>server.evidenceUpstream.server.close(resolve));
