@@ -1,2 +1,1 @@
-# QELLY Intelligence currently authorizes no advertising sellers.
-# Add validated publisher records here only after publisher approval and domain verification.
+google.com, pub-7434682192937268, DIRECT, f08c47fec0942fa0
