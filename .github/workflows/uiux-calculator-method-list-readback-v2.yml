@@ -1,0 +1,60 @@
+name: Calculator method-list readback v2
+on:
+  push:
+    branches: [codex/uiux-calculator-method-list-readback-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: e8d308bdf546590fb647259e411a83033bb582e3
+      RUN_ID: '46117136827'
+      ATTEMPT: '1'
+      RELEASE_ID: '461356478'
+      ASSET_ID: '803531710'
+      ASSET_NAME: qelly-calculator-method-list-focus.zip
+      ASSET_BYTES: '15297330'
+      ASSET_SHA256: 436249a5fea858584dac8e1204cefe2740f645c2d1fec63e14f5867a861d1e51
+      MANIFEST_SHA256: a7ba934fe742cdc22bc725a7e9f30a33725d2445e4410b64674212a93e0c9641
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify exact existing private archive without recapture
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
+          import {execFileSync} from 'node:child_process';
+          import {join} from 'node:path';
+          const repo='hemangsah/qelly-intelligence',base='https://api.github.com/repos/'+repo;
+          const auth={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const get=async p=>{const r=await fetch(base+p,{headers:auth,redirect:'manual',signal:AbortSignal.timeout(60000)});assert.equal(r.status,200,p);return r.json();};
+          const release=await get('/releases/'+process.env.RELEASE_ID);
+          assert.equal(release.target_commitish,process.env.SOURCE_SHA);assert.equal(release.prerelease,true);assert.equal(release.draft,false);
+          const asset=await get('/releases/assets/'+process.env.ASSET_ID);
+          assert.equal(asset.name,process.env.ASSET_NAME);assert.equal(asset.state,'uploaded');assert.equal(asset.size,Number(process.env.ASSET_BYTES));assert.equal(asset.digest,'sha256:'+process.env.ASSET_SHA256);
+          const api=await fetch(base+'/releases/assets/'+process.env.ASSET_ID,{headers:{...auth,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});
+          let response=api;if(api.status!==200){assert.equal(api.status,302);const loc=new URL(api.headers.get('location'));assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(loc.hostname));response=await fetch(loc,{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(response.status,200);}
+          const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.length,Number(process.env.ASSET_BYTES));assert.equal(createHash('sha256').update(bytes).digest('hex'),process.env.ASSET_SHA256);
+          let anonymousStatus=null,anonymousHeaders={};for(let attempt=1;attempt<=5;attempt++){const anon=await fetch(base+'/releases/assets/'+process.env.ASSET_ID,{headers:{accept:'application/octet-stream','cache-control':'no-cache'},redirect:'manual',signal:AbortSignal.timeout(60000)});anonymousStatus=anon.status;anonymousHeaders={remaining:anon.headers.get('x-ratelimit-remaining'),reset:anon.headers.get('x-ratelimit-reset'),retryAfter:anon.headers.get('retry-after')};await anon.body?.cancel();console.log('QELLY_CALCULATOR_ANON_ATTEMPT '+JSON.stringify({attempt,status:anonymousStatus,...anonymousHeaders}));if(anonymousStatus===404)break;if(attempt<5)await new Promise(r=>setTimeout(r,5000));}
+          assert.equal(anonymousStatus,404,'Anonymous private-asset endpoint must deny as 404; last headers '+JSON.stringify(anonymousHeaders));
+          const root=process.env.RUNNER_TEMP+'/calculator-readback';await mkdir(root,{recursive:true});const zip=root+'.zip';await writeFile(zip,bytes);execFileSync('unzip',['-q',zip,'-d',root]);
+          const manifestBytes=await readFile(join(root,'.qelly-evidence-manifest.json'));assert.equal(createHash('sha256').update(manifestBytes).digest('hex'),process.env.MANIFEST_SHA256);
+          const manifest=JSON.parse(manifestBytes);assert.equal(manifest.source,process.env.SOURCE_SHA);assert.equal(manifest.run,Number(process.env.RUN_ID));assert.equal(manifest.attempt,Number(process.env.ATTEMPT));assert.equal(manifest.group,'calculator-method-list');assert.equal(manifest.productionAccepted,false);
+          const reportBytes=await readFile(join(root,'report.json')),report=JSON.parse(reportBytes);assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(report.formulaDefinitionsModified,false);
+          for(const x of report.results){assert.equal(x.protectedWrites,0);assert.equal(x.overflow,false);assert.equal(x.lazyCataloguePreserved,true);assert.equal(x.searchEmptyResetPreserved,true);assert.equal(x.categoryParity,true);assert.equal(x.allCatalogueLinksPreserved,true);assert.equal(x.detailMethodIdentityPreserved,true);assert.equal(x.ordinaryBordersRemoved,true);assert.equal(x.ordinaryShadowsRemoved,true);assert.ok(x.headingContrast>=4.5);assert.ok(x.statusContrast>=4.5);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(join(root,file));assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_CALCULATOR_METHOD_LIST_READBACK_V2 '+JSON.stringify({source:process.env.SOURCE_SHA,run:Number(process.env.RUN_ID),attempt:Number(process.env.ATTEMPT),assetId:Number(process.env.ASSET_ID),archiveSha256:process.env.ASSET_SHA256,manifestSha256:process.env.MANIFEST_SHA256,reportSha256:createHash('sha256').update(reportBytes).digest('hex'),contexts:8,images:8,anonymousDenied404:true,independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
