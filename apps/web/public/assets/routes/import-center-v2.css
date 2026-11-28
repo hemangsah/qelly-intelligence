@@ -26,3 +26,6 @@
 html body #app #main .q-import-page .q-import-source :where(select,textarea){border:1px solid var(--q-border)!important;border-radius:6px!important;background:var(--q-surface)!important;color:var(--q-text)!important}
 html body #app #main .q-import-page .q-import-source select{min-height:44px!important}
 html body #app #main .q-import-page .q-import-source textarea{min-height:230px!important;padding:14px!important}
+
+/* Import ordinary surfaces own borderless geometry after global motion/card decoration. */
+html body #app #main .q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-validation){border:0!important;border-radius:0!important;box-shadow:none!important}
