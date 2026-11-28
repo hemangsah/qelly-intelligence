@@ -203,11 +203,6 @@ export async function renderGlobalMarketNetwork(main,deps){
   main.innerHTML=`<section class="q-page q-market-network" data-market-network="live-terminal-v8" data-network-experience="mission-control-v2" data-network-view="scan">
     ${pageHead('Qelly Intelligence · Global Market Network','Global Market Network','Use this feature to determine what is moving, whether the move is broad and whether each observation is trustworthy enough to research.',`<a class="q-button q-button--ghost" href="#/platform-readiness">Service status</a><button class="q-button q-button--primary q-mn-refresh" data-action="refresh-network">Refresh network</button>`)}${stateBanner()}
 
-    <section class="q-mn-mission" aria-labelledby="q-mn-mission-title">
-      <div class="q-mn-mission__copy"><p class="q-eyebrow">Cross-asset market orientation</p><h2 id="q-mn-mission-title">Decide whether a market move is broad—and whether every observation deserves trust.</h2><p>Global Market Network combines cross-asset orientation, independent source comparison and freshness evidence. It does not rank assets, build a thesis or execute a trade.</p><div class="q-mn-view-switch" role="toolbar" aria-label="Choose the market-network job">${Object.entries(VIEWS).map(([id,item],index)=>`<button type="button" data-network-view="${id}" aria-pressed="${index===0?'true':'false'}"><span>0${index+1}</span>${item.label}</button>`).join('')}</div></div>
-      <aside class="q-mn-mission__outcome"><span data-network-view-label>${VIEWS.scan.label}</span><strong data-network-view-title>${VIEWS.scan.title}</strong><p data-network-view-copy>${VIEWS.scan.copy}</p><div><a href="#/research-workspace">Build a research dossier →</a><small>Network generated ${escapeHtml(dateTime(network.generatedAt))}</small></div></aside>
-    </section>
-
     <section class="q-mn-status-grid" aria-label="Market network status">
       <div class="q-mn-status"><span>Network readiness</span><strong>${escapeHtml(`${readyDomains} / ${totalDomains} domains`)}</strong><small>${escapeHtml(diagnostics.readiness?.decisionUse?.replaceAll('_',' ')||'source bounded')}</small></div>
       <div class="q-mn-status"><span>Provider health</span><strong>${escapeHtml(`${availableCount} / ${sourceList.length} available`)}</strong><small>${escapeHtml(`${diagnostics.sourceCounts?.live||0} live · ${diagnostics.sourceCounts?.cached||0} cached · ${diagnostics.sourceCounts?.delayed||0} delayed`)}</small></div>
@@ -215,8 +210,6 @@ export async function renderGlobalMarketNetwork(main,deps){
       <div class="q-mn-status"><span>FX reference</span><strong>${escapeHtml(ecb?.data?.rates?`${Object.keys(ecb.data.rates).length} rates`:'Unavailable')}</strong><small>${escapeHtml(stateLabel(ecb,{reference:true}))}</small></div>
       <div class="q-mn-status"><span>Macro cross-check</span><strong>${macroReady?'READY':'PARTIAL'}</strong><small>World Bank + IMF</small></div>
     </section>
-
-    <section class="q-mn-coverage-shell" data-network-section="audit"><header><div><p class="q-eyebrow">Coverage contract</p><h2>Know what the network can answer before using it.</h2></div><span class="q-mn-source-state" data-state="${readyDomains===totalDomains?'live':'delayed'}">${escapeHtml(`${readyDomains} / ${totalDomains} ready`)}</span></header>${coverageGrid(diagnostics,escapeHtml)}</section>
 
     <section class="q-mn-workbench" data-network-section="scan">
       <section class="q-mn-panel q-mn-chart-panel">
@@ -229,6 +222,13 @@ export async function renderGlobalMarketNetwork(main,deps){
         <section class="q-mn-panel"><div class="q-mn-panel-head"><div><h2>Data reliability</h2><p>What this page guarantees</p></div></div><div class="q-mn-panel-body"><div class="q-mn-live-board"><div class="q-mn-live-row"><div><strong>Source lineage</strong><small>Every displayed observation keeps its named source and freshness state</small></div><div class="q-mn-live-value"><b>ATTRIBUTED</b><span>TRACEABLE</span></div></div><div class="q-mn-live-row"><div><strong>Synthetic market values</strong><small>Never generated to fill missing price, candle, volume or market movement</small></div><div class="q-mn-live-value"><b>OFF</b><span>NO SUBSTITUTE</span></div></div><div class="q-mn-live-row"><div><strong>Trading execution</strong><small>This surface is for research and analytics only</small></div><div class="q-mn-live-value"><b>NOT AVAILABLE</b><span>READ ONLY</span></div></div><div class="q-mn-live-row"><div><strong>Unavailable sources</strong><small>Remain unavailable instead of being replaced with another source</small></div><div class="q-mn-live-value"><b>WITHHELD</b><span>TRUTHFUL</span></div></div></div><p class="q-mn-disclosure">Qelly displays only source-attributed observations permitted for this public research surface. Missing or unavailable sources stay unavailable. ECB observations are official reference rates, not executable market prices.</p></div></section>
       </aside>
     </section>
+
+    <section class="q-mn-mission" aria-labelledby="q-mn-mission-title">
+      <div class="q-mn-mission__copy"><p class="q-eyebrow">Cross-asset market orientation</p><h2 id="q-mn-mission-title">Decide whether a market move is broad—and whether every observation deserves trust.</h2><p>Global Market Network combines cross-asset orientation, independent source comparison and freshness evidence. It does not rank assets, build a thesis or execute a trade.</p><div class="q-mn-view-switch" role="toolbar" aria-label="Choose the market-network job">${Object.entries(VIEWS).map(([id,item],index)=>`<button type="button" data-network-view="${id}" aria-pressed="${index===0?'true':'false'}"><span>0${index+1}</span>${item.label}</button>`).join('')}</div></div>
+      <aside class="q-mn-mission__outcome"><span data-network-view-label>${VIEWS.scan.label}</span><strong data-network-view-title>${VIEWS.scan.title}</strong><p data-network-view-copy>${VIEWS.scan.copy}</p><div><a href="#/research-workspace">Build a research dossier →</a><small>Network generated ${escapeHtml(dateTime(network.generatedAt))}</small></div></aside>
+    </section>
+
+    <section class="q-mn-coverage-shell" data-network-section="audit"><header><div><p class="q-eyebrow">Coverage contract</p><h2>Know what the network can answer before using it.</h2></div><span class="q-mn-source-state" data-state="${readyDomains===totalDomains?'live':'delayed'}">${escapeHtml(`${readyDomains} / ${totalDomains} ready`)}</span></header>${coverageGrid(diagnostics,escapeHtml)}</section>
 
     <section class="q-mn-panel q-mn-comparison" data-network-section="compare"><div class="q-mn-panel-head"><div><p class="q-eyebrow">Independent observation check</p><h2>Cross-source crypto comparison</h2><p>Challenge a displayed value before carrying it into research.</p></div><span class="q-mn-source-state" data-state="${comparisonReady?'live':'unavailable'}">${comparisonReady?'COMPARABLE':'PARTIAL'}</span></div><div class="q-mn-panel-body">${comparisonTable(alternative,hyper,escapeHtml)}</div></section>
 
@@ -278,10 +278,10 @@ export async function renderGlobalMarketNetwork(main,deps){
   symbolSelect?.addEventListener('change',mountChart);
   intervalSelect?.addEventListener('change',()=>{writePreferredMarketInterval(intervalSelect.value);mountChart();});
   main.querySelector('[data-action="refresh-network"]')?.addEventListener('click',()=>{chartHandle?.destroy?.();void renderGlobalMarketNetwork(main,deps);});
-  main.querySelectorAll('[data-network-view]').forEach((button)=>button.addEventListener('click',()=>{
+  main.querySelectorAll('.q-mn-view-switch [data-network-view]').forEach((button)=>button.addEventListener('click',()=>{
     const view=VIEWS[button.dataset.networkView]||VIEWS.scan;
     root.dataset.networkView=button.dataset.networkView;
-    main.querySelectorAll('[data-network-view]').forEach((item)=>item.setAttribute('aria-pressed',String(item===button)));
+    main.querySelectorAll('.q-mn-view-switch [data-network-view]').forEach((item)=>item.setAttribute('aria-pressed',String(item===button)));
     main.querySelector('[data-network-view-label]').textContent=view.label;
     main.querySelector('[data-network-view-title]').textContent=view.title;
     main.querySelector('[data-network-view-copy]').textContent=view.copy;
