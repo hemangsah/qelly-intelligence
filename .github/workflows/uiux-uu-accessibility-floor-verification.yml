@@ -1,0 +1,80 @@
+name: UU accessibility floor and reduced-motion verification
+on:
+  push:
+    branches: [codex/uiux-uu-accessibility-floor-verification-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: uu-accessibility-floor
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production accessibility owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';const exact=[{"path":"apps/web/public/assets/qelly-production-shell.mjs","blob":"87465e2128d206e2acd053a49db42aeda5fd2cdf"},{"path":"scripts/qelly-accessibility-floor-performance-e2e.mjs","blob":"4f502cb1536e2673ec4d4cad1b3c9edbafe43083"},{"path":"scripts/qelly-accessibility-floor-warm-e2e.mjs","blob":"c78ca34a11779a5b79d266caca4bf7e474de4304"},{"path":"tests/qelly-accessibility-evidence-runtime.test.mjs","blob":"f4504f4090bb64ff5bbc2e74dd21e7b1acb030d4"},{"path":"tests/qelly-major-wave-ci-accessibility-mobile-visual-polish.test.mjs","blob":"1cf25b90c6344c3f519b72df13c29417c45b5a92"},{"path":"tests/qelly-next-frontier-wave-t-target-touch-calibration.test.mjs","blob":"e1d315909cfb360840c29565c1c8f2c4bdd3b9d0"},{"path":"tests/qelly-v53-reduced-motion-reveal.test.mjs","blob":"75cba366b41231f6534a85bc26adaf61c5ae5fef"}];for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);console.log('QELLY_UU_SOURCE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,owners:exact.length,productFilesChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run accessibility mobile touch and reduced-motion source contracts
+        run: node --test tests/qelly-accessibility-evidence-runtime.test.mjs tests/qelly-major-wave-ci-accessibility-mobile-visual-polish.test.mjs tests/qelly-next-frontier-wave-t-target-touch-calibration.test.mjs tests/qelly-v53-reduced-motion-reveal.test.mjs
+      - name: Prove cold accessibility-floor batching and geometry parity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-accessibility-floor-performance-e2e.mjs
+      - name: Prove warm-repeat skip behavior and fresh-content floor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-accessibility-floor-warm-e2e.mjs
+      - name: Assemble and validate UU evidence
+        run: |
+          mkdir -p preview/uu-accessibility-floor
+          cp accessibility-floor-evidence/report.json preview/uu-accessibility-floor/cold-report.json
+          cp accessibility-floor-warm-evidence/report.json preview/uu-accessibility-floor/warm-report.json
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';const root='preview/uu-accessibility-floor/',cold=JSON.parse(await readFile(root+'cold-report.json','utf8')),warm=JSON.parse(await readFile(root+'warm-report.json','utf8'));assert.equal(cold.status,'passed');assert.equal(cold.cases,24);assert.equal(cold.pairedContexts,12);assert.equal(cold.geometryParity,true);assert.equal(cold.accessibilityExclusionsPreserved,true);assert.equal(cold.protectedWritesSent,0);assert.equal(warm.status,'passed');assert.equal(warm.cases,24);assert.equal(warm.pairedContexts,12);assert.equal(warm.statesPerCase,3);assert.equal(warm.geometryParity,true);assert.equal(warm.accessibilityExclusionsPreserved,true);assert.equal(warm.freshContentFloored,true);assert.equal(warm.protectedWritesSent,0);for(const row of cold.results.filter(x=>x.variant==='candidate')){assert.ok(row.delta.LayoutCount<=3);assert.ok(row.delta.RecalcStyleCount<=3);}for(const row of warm.results.filter(x=>x.variant==='candidate')){const warmState=row.states.find(x=>x.phase==='warm-repeat');assert.ok(warmState);assert.ok(warmState.reads.rect<=10);assert.ok(warmState.reads.style<=10);}console.log('QELLY_UU_CAPTURE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,coldCases:24,warmCases:24,pairedContexts:24,statesPerWarmCase:3,geometryParity:true,protectedWrites:0,fullRouteAcceptance:false,productionAccepted:false}));
+          NODE
+      - name: Publish private UU evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-uu-accessibility-floor-focus preview/uu-accessibility-floor
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private UU evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-uu-accessibility-floor-focus preview/uu-accessibility-floor
+      - name: Independently verify reports
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';import{createHash}from'node:crypto';const root='preview/uu-accessibility-floor/',a=await readFile(root+'cold-report.json'),b=await readFile(root+'warm-report.json'),cold=JSON.parse(a),warm=JSON.parse(b);assert.equal(cold.cases,24);assert.equal(cold.geometryParity,true);assert.equal(cold.protectedWritesSent,0);assert.equal(warm.cases,24);assert.equal(warm.geometryParity,true);assert.equal(warm.freshContentFloored,true);assert.equal(warm.protectedWritesSent,0);console.log('QELLY_UU_READBACK '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,coldCases:24,warmCases:24,reportSha256:{cold:createHash('sha256').update(a).digest('hex'),warm:createHash('sha256').update(b).digest('hex')},independentReadOnlyJob:true,fullRouteAcceptance:false,productionAccepted:false}));
+          NODE
