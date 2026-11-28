@@ -399,3 +399,45 @@ html[data-production-system="v8"] body #app #main .q-mn-source dl>div{padding:8p
 @container(max-width:680px){html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important}html[data-production-system="v8"] body #app #main .q-mn-mission{gap:10px}}
 
 html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowrap!important}.q-mn-status small{white-space:normal}
+
+/* UJ: keep governed route context visible without pushing the mobile chart below first screen. */
+#main>.q-worldclass-context:has(+ .q-market-network){
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  padding:10px 0!important;
+}
+@media(max-width:700px){
+  #main>.q-worldclass-context:has(+ .q-market-network){
+    grid-template-columns:1fr!important;
+    gap:5px!important;
+    margin-bottom:8px!important;
+    padding:6px 14px!important;
+  }
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-context__main{gap:4px!important}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-purpose{display:none!important}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-breadcrumb{
+    flex-wrap:nowrap!important;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-truth{
+    flex-wrap:nowrap!important;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-truth-chip{flex:0 0 auto;min-height:30px}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-context__aside{
+    max-width:100%!important;
+    flex-wrap:nowrap!important;
+    justify-content:flex-start!important;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-related{flex-wrap:nowrap!important;justify-content:flex-start!important;flex:0 0 auto}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-related a,
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-method summary{white-space:nowrap;min-height:44px}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-method{width:auto!important;flex:0 0 auto}
+  #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-method summary{width:auto!important}
+}
