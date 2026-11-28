@@ -1,0 +1,69 @@
+name: UIUX production baseline independent readback
+on:
+  push:
+    branches: [codex/uiux-production-baseline-independent-readback-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Verify all four previously captured private baseline archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import{createHash}from'node:crypto';
+          import{createWriteStream}from'node:fs';
+          import{mkdir,readFile,readdir}from'node:fs/promises';
+          import{join}from'node:path';
+          import{execFileSync}from'node:child_process';
+          const repo='hemangsah/qelly-intelligence',base='https://api.github.com/repos/'+repo,token=process.env.GH_TOKEN,temp=process.env.RUNNER_TEMP;
+          assert.ok(token&&temp);const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const expectedRelease={id:461331354,tag:'ui-evidence-run-46112106295-attempt-1-ea57b5c04492-uiux-baseline',target:'ea57b5c04492eaa36895dc08e57bb49e545c4cae'};
+          const assets=[{"id":803400849,"name":"qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":59744032,"digest":"sha256:d4d6c2a551d738a0c5d8dee7ef6c5df63480833ed529fbdb5e7164bc8d45b99b","appearance":"dark","width":1440},{"id":803405727,"name":"qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":34963131,"digest":"sha256:95abd8bad63dbb277e48995b1f385ccecb5bc965f7b3174eab8cad85ea5f83d2","appearance":"dark","width":390},{"id":803412523,"name":"qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":174091717,"digest":"sha256:f63380df8d41d61d4064aacc96af42f4eee4ab9fd820fc7967f38cbc14bbf770","appearance":"light","width":1440},{"id":803400548,"name":"qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":74164785,"digest":"sha256:26ad2cec1521462e538cd82dcacf71d1c1f7e7ab7290cb621af5f33c08b62def","appearance":"light","width":390}],prod='2f43f258e425dc18135332429f3f5bcff3af6bf2';
+          const getJson=async path=>{const r=await fetch(base+path,{headers,signal:AbortSignal.timeout(60000)});assert.equal(r.status,200,path);return r.json();};
+          const release=await getJson('/releases/tags/'+encodeURIComponent(expectedRelease.tag));assert.equal(release.id,expectedRelease.id);assert.equal(release.tag_name,expectedRelease.tag);assert.equal(release.target_commitish,expectedRelease.target);assert.equal(release.prerelease,true);assert.equal(release.draft,false);
+          const listed=await getJson('/releases/'+release.id+'/assets?per_page=100');assert.ok(listed.length<100);
+          const dir=join(temp,'qelly-uiux-baseline-independent');await mkdir(dir,{recursive:true});
+          let totalObservations=0,totalScreenshots=0,totalDefects=0,totalFiles=0;const contexts=[];
+          for(const exp of assets){
+           const meta=listed.find(x=>x.id===exp.id);assert.ok(meta,exp.name);assert.equal(meta.name,exp.name);assert.equal(meta.state,'uploaded');assert.equal(meta.size,exp.size);assert.equal(meta.digest,exp.digest);assert.equal(meta.content_type,'application/zip');
+           const zip=join(dir,exp.name),auth=await fetch(base+'/releases/assets/'+exp.id,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});
+           let response=auth;if(auth.status!==200){assert.equal(auth.status,302);const u=new URL(auth.headers.get('location'));assert.equal(u.protocol,'https:');assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname));response=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(response.status,200);}
+           const out=createWriteStream(zip,{flags:'wx'});let bytes=0;const hash=createHash('sha256');for await(const chunk of response.body){bytes+=chunk.length;assert.ok(bytes<=exp.size);hash.update(chunk);if(!out.write(chunk))await new Promise(res=>out.once('drain',res));}await new Promise((res,rej)=>out.end(e=>e?rej(e):res()));assert.equal(bytes,exp.size);assert.equal('sha256:'+hash.digest('hex'),exp.digest);
+           const anonymous=await fetch(base+'/releases/assets/'+exp.id,{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});await anonymous.body?.cancel();assert.equal(anonymous.status,404);
+           const name=exp.name.slice(0,-4),dest=join(dir,name),expected={schema:'qelly.private-evidence-bundle/2.0',repository:repo,source:expectedRelease.target,run:46112106295,attempt:1,group:'uiux-baseline',name,productionAccepted:false};
+           const verified=JSON.parse(execFileSync('python3',['-c',"import sys,zipfile,pathlib,stat,json,hashlib\nzpath=pathlib.Path(sys.argv[1]);dest=pathlib.Path(sys.argv[2]);expected=json.loads(sys.argv[3])\nassert not dest.exists()\nwith zipfile.ZipFile(zpath) as z:\n rows=z.infolist();names=[r.filename for r in rows]\n assert 1<len(rows)<=10001 and len(names)==len(set(names))\n assert sum(r.file_size for r in rows)<=4000000000\n for r in rows:\n  n=r.filename\n  assert not n.startswith('/') and '\\\\' not in n and ':' not in n and all(p not in ['', '.', '..'] for p in n.split('/'))\n  assert r.compress_type==zipfile.ZIP_DEFLATED and not (r.flag_bits&1) and not r.is_dir()\n  assert stat.S_ISREG(r.external_attr>>16)\n assert names.count('.qelly-evidence-manifest.json')==1\n manifest=json.loads(z.read('.qelly-evidence-manifest.json'))\n assert set(manifest)==set(expected)|{'files'}\n for k,v in expected.items(): assert manifest[k]==v,(k,manifest.get(k),v)\n listed=[x['path'] for x in manifest['files']]\n assert len(set(listed))==len(listed) and set(listed)==set(names)-{'.qelly-evidence-manifest.json'}\n for row in manifest['files']:\n  assert set(row)=={'path','bytes','sha256'}\n  data=z.read(row['path']);assert len(data)==row['bytes'];assert hashlib.sha256(data).hexdigest()==row['sha256']\n dest.mkdir(parents=True)\n for row in manifest['files']:\n  p=dest/row['path'];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(row['path']))\n print(json.dumps({'files':len(listed),'manifestSha256':hashlib.sha256(z.read('.qelly-evidence-manifest.json')).hexdigest()}))",zip,dest,JSON.stringify(expected)],{encoding:'utf8',maxBuffer:1000000}));totalFiles+=verified.files;
+           const receipt=JSON.parse(await readFile(join(dest,'receipt.json'),'utf8'));assert.equal(receipt.sourceSha,prod);assert.equal(receipt.routeCount,72);assert.equal(receipt.appearance,exp.appearance);assert.equal(receipt.width,exp.width);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.productionAcceptance,false);assert.equal(receipt.strictCompletionPercent,0);
+           const observations=JSON.parse(await readFile(join(dest,'QELLY_UIUX_ROUTE_OBSERVATIONS.json'),'utf8'));assert.equal(observations.sourceSha,prod);assert.equal(observations.results.length,144);assert.equal(new Set(observations.results.map(x=>x.route)).size,72);assert.equal(new Set(observations.results.map(x=>x.mode)).size,2);assert.equal(observations.results.every(x=>x.visualVerdict==='AWAITING HUMAN REVIEW'&&x.productionAcceptance===false),true);
+           const defects=JSON.parse(await readFile(join(dest,'QELLY_UIUX_DEFECT_REGISTER.json'),'utf8'));assert.equal(defects.sourceSha,prod);assert.equal(defects.defects.length,receipt.defects);
+           const perf=JSON.parse(await readFile(join(dest,'QELLY_UIUX_PERFORMANCE_BASELINE.json'),'utf8'));assert.equal(perf.sourceSha,prod);assert.equal(perf.results.length,144);
+           const theme=JSON.parse(await readFile(join(dest,'QELLY_UIUX_THEME_MATRIX.json'),'utf8'));assert.equal(theme.results.length,144);
+           const first=JSON.parse(await readFile(join(dest,'QELLY_UIUX_FIRST_PAINT_AUDIT.json'),'utf8'));assert.equal(first.results.length,144);
+           const labels=JSON.parse(await readFile(join(dest,'QELLY_UIUX_VERSION_LABEL_AUDIT.json'),'utf8'));assert.equal(labels.results.length,144);
+           const blocked=JSON.parse(await readFile(join(dest,'QELLY_UIUX_BLOCKED_REQUESTS.json'),'utf8'));assert.equal(blocked.sourceSha,prod);assert.equal(blocked.outgoingProtectedWrites,0);
+           const csv=(await readFile(join(dest,'QELLY_UIUX_ROUTE_AUDIT.csv'),'utf8')).trimEnd().split('\n');assert.equal(csv.length,145);
+           const pngs=(await readdir(dest,{recursive:true})).filter(x=>x.endsWith('.png'));assert.equal(pngs.length,288);
+           for(const rel of pngs){const b=await readFile(join(dest,rel));assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+           totalObservations+=144;totalScreenshots+=pngs.length;totalDefects+=defects.defects.length;contexts.push({appearance:exp.appearance,width:exp.width,assetId:exp.id,bytes,digest:exp.digest,files:verified.files,manifestSha256:verified.manifestSha256,defects:defects.defects.length});
+          }
+          assert.equal(totalObservations,576);assert.equal(totalScreenshots,1152);assert.equal(contexts.length,4);
+          console.log('QELLY_UIUX_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production:prod,evidenceSource:expectedRelease.target,run:46112106295,attempt:1,contexts,totalObservations,totalScreenshots,totalDefects,totalFiles,protectedWrites:0,visualAcceptance:false,productionAccepted:false}));
+          
+          NODE
