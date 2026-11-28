@@ -201,15 +201,7 @@ export async function renderGlobalMarketNetwork(main,deps){
   const preferredInterval=readPreferredMarketInterval();
 
   main.innerHTML=`<section class="q-page q-market-network" data-market-network="live-terminal-v8" data-network-experience="mission-control-v2" data-network-view="scan">
-    ${pageHead('Qelly Intelligence · Global Market Network','Global Market Network','Use this feature to determine what is moving, whether the move is broad and whether each observation is trustworthy enough to research.',`<a class="q-button q-button--ghost" href="#/platform-readiness">Service status</a><button class="q-button q-button--primary q-mn-refresh" data-action="refresh-network">Refresh network</button>`)}${stateBanner()}
-
-    <section class="q-mn-status-grid" aria-label="Market network status">
-      <div class="q-mn-status"><span>Network readiness</span><strong>${escapeHtml(`${readyDomains} / ${totalDomains} domains`)}</strong><small>${escapeHtml(diagnostics.readiness?.decisionUse?.replaceAll('_',' ')||'source bounded')}</small></div>
-      <div class="q-mn-status"><span>Provider health</span><strong>${escapeHtml(`${availableCount} / ${sourceList.length} available`)}</strong><small>${escapeHtml(`${diagnostics.sourceCounts?.live||0} live · ${diagnostics.sourceCounts?.cached||0} cached · ${diagnostics.sourceCounts?.delayed||0} delayed`)}</small></div>
-      <div class="q-mn-status"><span>Crypto comparison</span><strong>${comparisonReady?'READY':'PARTIAL'}</strong><small>Independent observations</small></div>
-      <div class="q-mn-status"><span>FX reference</span><strong>${escapeHtml(ecb?.data?.rates?`${Object.keys(ecb.data.rates).length} rates`:'Unavailable')}</strong><small>${escapeHtml(stateLabel(ecb,{reference:true}))}</small></div>
-      <div class="q-mn-status"><span>Macro cross-check</span><strong>${macroReady?'READY':'PARTIAL'}</strong><small>World Bank + IMF</small></div>
-    </section>
+    ${pageHead('Qelly Intelligence · Global Market Network','Global Market Network','Use this feature to determine what is moving, whether the move is broad and whether each observation is trustworthy enough to research.',`<a class="q-button q-button--ghost" href="#/platform-readiness">Service status</a><button class="q-button q-button--primary q-mn-refresh" data-action="refresh-network">Refresh network</button>`)}
 
     <section class="q-mn-workbench" data-network-section="scan">
       <section class="q-mn-panel q-mn-chart-panel">
@@ -221,6 +213,16 @@ export async function renderGlobalMarketNetwork(main,deps){
         <section class="q-mn-panel"><div class="q-mn-panel-head"><div><h2>Live source board</h2><p>Fastest usable observations first</p></div><span class="q-mn-source-state" data-state="${availableCount?'live':'unavailable'}">${availableCount?'CONNECTED':'UNAVAILABLE'}</span></div><div class="q-mn-panel-body">${liveBoard({alternative,hyper,ecb,worldBank},escapeHtml)}</div></section>
         <section class="q-mn-panel"><div class="q-mn-panel-head"><div><h2>Data reliability</h2><p>What this page guarantees</p></div></div><div class="q-mn-panel-body"><div class="q-mn-live-board"><div class="q-mn-live-row"><div><strong>Source lineage</strong><small>Every displayed observation keeps its named source and freshness state</small></div><div class="q-mn-live-value"><b>ATTRIBUTED</b><span>TRACEABLE</span></div></div><div class="q-mn-live-row"><div><strong>Synthetic market values</strong><small>Never generated to fill missing price, candle, volume or market movement</small></div><div class="q-mn-live-value"><b>OFF</b><span>NO SUBSTITUTE</span></div></div><div class="q-mn-live-row"><div><strong>Trading execution</strong><small>This surface is for research and analytics only</small></div><div class="q-mn-live-value"><b>NOT AVAILABLE</b><span>READ ONLY</span></div></div><div class="q-mn-live-row"><div><strong>Unavailable sources</strong><small>Remain unavailable instead of being replaced with another source</small></div><div class="q-mn-live-value"><b>WITHHELD</b><span>TRUTHFUL</span></div></div></div><p class="q-mn-disclosure">Qelly displays only source-attributed observations permitted for this public research surface. Missing or unavailable sources stay unavailable. ECB observations are official reference rates, not executable market prices.</p></div></section>
       </aside>
+    </section>
+
+${stateBanner()}
+
+        <section class="q-mn-status-grid" aria-label="Market network status">
+      <div class="q-mn-status"><span>Network readiness</span><strong>${escapeHtml(`${readyDomains} / ${totalDomains} domains`)}</strong><small>${escapeHtml(diagnostics.readiness?.decisionUse?.replaceAll('_',' ')||'source bounded')}</small></div>
+      <div class="q-mn-status"><span>Provider health</span><strong>${escapeHtml(`${availableCount} / ${sourceList.length} available`)}</strong><small>${escapeHtml(`${diagnostics.sourceCounts?.live||0} live · ${diagnostics.sourceCounts?.cached||0} cached · ${diagnostics.sourceCounts?.delayed||0} delayed`)}</small></div>
+      <div class="q-mn-status"><span>Crypto comparison</span><strong>${comparisonReady?'READY':'PARTIAL'}</strong><small>Independent observations</small></div>
+      <div class="q-mn-status"><span>FX reference</span><strong>${escapeHtml(ecb?.data?.rates?`${Object.keys(ecb.data.rates).length} rates`:'Unavailable')}</strong><small>${escapeHtml(stateLabel(ecb,{reference:true}))}</small></div>
+      <div class="q-mn-status"><span>Macro cross-check</span><strong>${macroReady?'READY':'PARTIAL'}</strong><small>World Bank + IMF</small></div>
     </section>
 
     <section class="q-mn-mission" aria-labelledby="q-mn-mission-title">
