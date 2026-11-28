@@ -23,5 +23,5 @@ test('fails closed on missing identity, missing check and API rejection',async()
   await assert.rejects(resolveHeaderPreview({repository,sha,token:'fixture',attempts:1,fetcher:async()=>new Response('',{status:403})}),/check history must be readable/);
 });
 test('bounded pagination reaches older exact successful checks',async()=>{
-  const result=await resolveHeaderPreview({repository,sha,token:'fixture',attempts:1,fetcher:async url=>url.includes('api.github.com')?response({total_count:101,check_runs:url.includes('page=1')?[]:[old]}):response({releaseSha:sha})});assert.equal(result.checkId,10);
+  const pages=[];const result=await resolveHeaderPreview({repository,sha,token:'fixture',attempts:1,fetcher:async url=>{const u=new URL(url);if(u.hostname==='api.github.com'){const page=u.searchParams.get('page');pages.push(page);assert.equal(u.searchParams.get('per_page'),'100');assert.ok(['1','2'].includes(page));return response({total_count:101,check_runs:page==='1'?Array.from({length:100},(_,i)=>check(100+i,'abcdef12',{status:'in_progress',conclusion:null})):[old]});}return response({releaseSha:sha});}});assert.equal(result.checkId,10);assert.deepEqual(pages,['1','2']);
 });
