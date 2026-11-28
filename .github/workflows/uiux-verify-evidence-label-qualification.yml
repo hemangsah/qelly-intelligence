@@ -1,7 +1,7 @@
-name: Qelly Verify evidence-label UI qualification
+name: Qelly Verify border ownership diagnostic
 on:
   push:
-    branches: [codex/uiux-verify-evidence-label-qualification-nov28]
+    branches: [codex/uiux-verify-border-diagnostic-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
           const r=JSON.parse(await readFile('preview/verify-first-paint/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.cases,24);assert.equal(r.expectedCases,24);assert.equal(r.productNumericalBehaviorChanged,false);assert.equal(r.newProvidersEnabled,false);assert.equal(r.modelExecutionRequestedByTest,false);assert.equal(r.realAuthenticationTested,false);assert.equal(r.productionAccepted,false);for(const x of r.results){assert.equal(x.overflow,false);assert.equal(x.blockedNonreads,0);assert.equal(x.forwardedNonreads,0);assert.equal(x.actualAppearance,x.appearance);}
           console.log('QELLY_VERIFY_EVIDENCE_LABEL_CAPTURE '+JSON.stringify({candidate:"d518200f3b4555150f93563ca785147953db5e95",runner:process.env.GITHUB_SHA,contexts:24,writes:0,numericalBehaviorChanged:false,productionAccepted:false}));
           NODE
-      - name: Publish private Verify evidence
+      - name: Publish private Verify diagnostic evidence
         env:
           GH_TOKEN: ${{ github.token }}
           QELLY_EVIDENCE_IF_EMPTY: error
