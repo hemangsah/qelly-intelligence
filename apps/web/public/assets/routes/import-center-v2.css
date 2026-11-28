@@ -29,3 +29,6 @@ html body #app #main .q-import-page .q-import-source textarea{min-height:230px!i
 
 /* Import ordinary surfaces own borderless geometry after global motion/card decoration. */
 html body #app #main .q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-validation){border:0!important;border-radius:0!important;box-shadow:none!important}
+
+/* Import actions and functional fields retain explicit keyboard focus. */
+html body #app #main .q-import-page :where(button,.q-button,a,input,select,textarea):focus-visible{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
