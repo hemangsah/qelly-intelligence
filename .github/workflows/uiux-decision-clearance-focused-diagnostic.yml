@@ -1,0 +1,44 @@
+name: Decision clearance focused diagnostic
+on:
+  push:
+    branches: [codex/uiux-decision-clearance-focused-diagnostic-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Stress exact clearance path three times
+        run: |
+          for iteration in 1 2 3; do
+            echo "QELLY_DECISION_CLEARANCE_FOCUSED_ITERATION $iteration"
+            rm -rf preview/decision-answer-order-e2e
+            node scripts/qelly-decision-answer-order-e2e.mjs
+          done
+      - name: Validate strict clearance result
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/decision-answer-order-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,10);
+          for(const row of r.results){assert.equal(row.nonReadRequests,0);const simple=row.states.find(x=>x.mode==='simple');assert.equal(simple.answerOrder.answerClearance.overlap,true);assert.equal(simple.answerOrder.answerClearance.receivesHit,true);assert.equal(simple.answerOrder.answerClearance.opacity,0);assert.equal(simple.answerOrder.answerClearance.pointerEvents,'none');assert.equal(simple.answerOrder.answerClearance.tabIndex,-1);assert.equal(simple.answerOrder.answerClearance.ariaHidden,'true');}
+          console.log('QELLY_DECISION_CLEARANCE_FOCUSED_PASS '+JSON.stringify({candidate:"5130374bbd9f0e20c35aaafaff2461619a8b80cb",runner:process.env.GITHUB_SHA,iterations:3,contexts:10,strictContentAssertion:true,productFilesChanged:false,diagnosticOnly:true,productionAccepted:false}));
+          NODE
