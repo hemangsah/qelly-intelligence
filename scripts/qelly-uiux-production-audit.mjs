@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {routeDefinitions} from '../apps/web/public/assets/route-registry.mjs';
 const site='https://terminal.qellyintelligence.com',sha=process.env.QELLY_UIUX_BASE_SHA;
 const appearance=process.env.QELLY_UIUX_APPEARANCE,width=Number(process.env.QELLY_UIUX_WIDTH),out='uiux-audit';
-assert.match(sha||'',/^[a-f0-9]{40}$/);assert.ok(['dark','light'].includes(appearance));assert.ok([390,1440].includes(width));
+assert.match(sha||'',/^[a-f0-9]{40}$/);assert.ok(['dark','light'].includes(appearance));assert.ok([360,390,768,1280,1440].includes(width));
 await mkdir(out,{recursive:true});
 async function identity(){const r=await fetch(site+'/qelly-release.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/json/);assert.equal((await r.json()).releaseSha,sha);}
 await identity();
