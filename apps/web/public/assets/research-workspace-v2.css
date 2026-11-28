@@ -152,3 +152,11 @@ html[data-qelly-research="v2"] #main .q-research-v2-source-grid article{grid-tem
 html[data-qelly-research="v2"] #main .q-research-v2-source-grid p{font-size:13px}html[data-qelly-research="v2"] #main .q-research-v2-source-grid small{min-height:0;font-size:12px}
 html[data-qelly-research="v2"] #main .q-research-v2-source-grid .q-button,html[data-qelly-research="v2"] #main .q-research-v2-command .q-button{min-height:44px}
 @media(max-width:720px){html[data-qelly-research="v2"] #main .q-research-v2-source-grid article{grid-template-columns:1fr;gap:6px}html[data-qelly-research="v2"] #main .q-research-v2-kpis{display:grid;grid-template-columns:1fr 1fr;overflow:visible}html[data-qelly-research="v2"] #main .q-research-v2-kpis article+article{border-left:0;padding-left:0;border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)}}
+
+/* Research owns readable typography after shared/global production typography. */
+html body #app #main .q-research-v2-page .q-research-v2-evidence>p{font-size:14px!important;line-height:1.65!important}
+html body #app #main .q-research-v2-page .q-research-v2-inspector :where(p,li){font-size:13px!important;line-height:1.6!important}
+html body #app #main .q-research-v2-page .q-research-v2-form-grid .q-setting>span{font-size:13px!important}
+html body #app #main .q-research-v2-page .q-research-v2-filters button{min-height:44px!important;font-size:13px!important;border-radius:0!important}
+html body #app #main .q-research-v2-page .q-research-v2-form-grid :where(input:not([type="range"]),select){min-height:44px!important;font-size:14px!important}
+html body #app #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-inspector>section,.q-research-v2-check,.q-research-v2-source-grid article){border-radius:0!important;box-shadow:none!important}
