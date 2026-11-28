@@ -399,3 +399,21 @@ html[data-production-system="v8"] body #app #main .q-mn-source dl>div{padding:8p
 @container(max-width:680px){html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important}html[data-production-system="v8"] body #app #main .q-mn-mission{gap:10px}}
 
 html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowrap!important}.q-mn-status small{white-space:normal}
+
+/* UJ mobile first-viewport compaction: preserve chart size; reduce header/control chrome only. */
+@media(max-width:700px){
+  html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head{
+    display:grid!important;grid-template-columns:1fr!important;align-items:start!important;gap:8px!important;min-height:0!important;margin:0 0 8px!important;padding:4px 0 10px!important
+  }
+  html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head h1{font-size:28px!important;line-height:1.05!important}
+  html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head p{display:-webkit-box!important;max-width:none!important;margin:0!important;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px!important;line-height:1.4!important}
+  html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head .q-page-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important}
+  html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head .q-page-actions .q-button{min-height:44px!important;width:100%!important}
+  html[data-production-system="v8"] body #app #main .q-mn-chart-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-height:0!important;padding:8px 0!important;gap:8px!important}
+  html[data-production-system="v8"] body #app #main .q-mn-chart-controls label{grid-column:auto!important;min-width:0!important;gap:4px!important}
+  html[data-production-system="v8"] body #app #main .q-mn-chart-controls>.q-status{grid-column:1/-1!important;min-height:32px!important;padding:6px 8px!important;font-size:10px!important;line-height:1.2!important}
+  html[data-production-system="v8"] body #app #main .q-mn-status-grid{min-height:0!important;padding-bottom:4px!important}
+  html[data-production-system="v8"] body #app #main .q-mn-status{flex:0 0 140px!important;min-height:0!important;padding:6px 0!important}
+  html[data-production-system="v8"] body #app #main .q-mn-status strong{font-size:14px!important;line-height:1.2!important}
+  html[data-production-system="v8"] body #app #main .q-mn-status small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px!important;line-height:1.25!important}
+}
