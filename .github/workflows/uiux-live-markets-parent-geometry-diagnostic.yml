@@ -1,0 +1,31 @@
+name: Live Markets parent geometry diagnostic
+on:
+  push:
+    branches: [codex/uiux-live-markets-parent-geometry-diagnostic-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Probe exact parent geometry under strict chart assertion
+        run: node scripts/qelly-market-network-hierarchy-e2e.mjs
