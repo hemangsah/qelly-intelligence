@@ -48,3 +48,17 @@ html[data-product-surface="production"] body #app #main .q-mt5-route-controls bu
 html[data-product-surface="production"] body #app #main .q-mt5-route-links a{display:inline-flex;align-items:center;min-height:44px}
 html[data-product-surface="production"] body #app #main .q-mt5-route :is(button,input,a):focus-visible{outline:2px solid var(--q-focus);outline-offset:4px}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-mt5-route{gap:28px}html[data-product-surface="production"] body #app #main .q-mt5-route-hero{gap:24px}}
+
+/* UO editorial readability floor: route intro remains >=16px after global premium cascade. */
+html[data-product-surface="production"] body #app #main .q-mt5-route .q-mt5-route-hero>div>p:not(.q-mt5-eyebrow){font-size:16px!important;line-height:1.65!important}
+
+/* UO component ownership: the route stylesheet itself enforces editorial readability in every evidence/runtime shell. */
+.q-mt5-route .q-mt5-route-hero>div>p:not(.q-mt5-eyebrow){font-size:16px!important;line-height:1.65!important}
+
+/* UO component geometry: ordinary MT5 route structures are boxless in every runtime shell; focus outlines remain separate. */
+.q-mt5-route :where(section,article,aside,header,footer,label,button,[class^="q-mt5-"]){border:0!important;border-radius:0!important;box-shadow:none!important}
+.q-mt5-route :where(button,label):focus-visible,.q-mt5-route .q-mt5-route-drop:focus-within{outline:2px solid var(--q-focus)!important;outline-offset:4px!important}
+
+/* UO upload affordance: hidden file input inherits a visible keyboard target >=44px in every runtime shell. */
+.q-mt5-route .q-mt5-route-drop{position:relative!important;display:grid!important;place-items:center!important;min-height:170px!important;padding:22px 15px!important;cursor:pointer!important}
+.q-mt5-route .q-mt5-route-drop input[type="file"]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important}

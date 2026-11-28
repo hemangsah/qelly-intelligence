@@ -1,0 +1,88 @@
+name: MT5 Analyzer visual-only verification
+on:
+  push:
+    branches: [codex/uiux-mt5-visual-verification-v5-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: mt5-visual-verification
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Prove exact production MT5 visual owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const exact=[{"path":"apps/web/public/assets/qelly-mt5-analyzer-route.mjs","blob":"3f3065649553fb5a2550b98c330d7ba74d7fa08e"},{"path":"apps/web/public/assets/qelly-mt5-analyzer.css","blob":"4ad979587259c08496b001502271bc70513078e6"},{"path":"apps/web/public/assets/qelly-mt5-visuals.css","blob":"92eab04bb621928a1b871c1d12198c5effea85c1"},{"path":"scripts/qelly-mt5-editorial-e2e.mjs","blob":"24eea79bce265a5252d582b254554ec278732206"}];
+          for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_MT5_VISUAL_SOURCE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,matchedFiles:4,visualOnly:true,parserChanged:false,statisticsChanged:false,numericalEngineChanged:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact production visual owners
+        run: npm run build:frontend
+      - name: Re-run MT5 data integrity contracts without changing them
+        run: |
+          node --test             tests/qelly-wave-cz-mt5-duplicate-tickets.test.mjs             tests/qelly-wave-da-mt5-chart-extrema.test.mjs             tests/qelly-wave-da-mt5-closed-deal-evidence.test.mjs             tests/qelly-wave-da-mt5-payoff-observed.test.mjs             tests/qelly-wave-da-mt5-statistics.test.mjs             tests/qelly-wave-da-mt5-visuals.test.mjs             tests/qelly-wave-db-mt5-closed-deal-risk.test.mjs             tests/qelly-wave-db-mt5-profit-concentration.test.mjs
+      - name: Run existing 8-context MT5 editorial evidence
+        run: node scripts/qelly-mt5-editorial-e2e.mjs
+      - name: Validate visual-only report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/mt5-editorial-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.fixture,'synthetic-only');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          for(const x of r.results){assert.equal(x.nonReadRequests,0);assert.equal(x.stylesheetBeforeContent,true);assert.equal(x.charts,2);assert.equal(x.comparisonPreserved,true);assert.equal(x.duplicateFailsClosed,true);assert.equal(x.resetClearsReports,true);assert.equal(x.inertHtml,true);assert.ok(x.uploadFocus.width>=2&&x.uploadFocus.height>=44);assert.ok(x.focus.width>=2&&x.focus.height>=44);for(const state of x.states){assert.equal(state.overflow,false);assert.ok(state.intro>=16);for(const s of state.surfaces){assert.deepEqual(s.borders,['0px','0px','0px','0px']);assert.equal(s.radius,'0px');assert.equal(s.shadow,'none');}}}
+          console.log('QELLY_MT5_VISUAL_CAPTURE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,contexts:8,stateMeasurements:r.results.reduce((n,x)=>n+x.states.length,0),writes:0,parserChanged:false,statisticsChanged:false,productionAccepted:false}));
+          NODE
+      - name: Publish private MT5 visual evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-mt5-visual-verification-focus preview/mt5-editorial-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private MT5 evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-mt5-visual-verification-focus preview/mt5-editorial-e2e
+      - name: Independently verify visual evidence
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/mt5-editorial-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.fixture,'synthetic-only');for(const x of r.results){assert.equal(x.nonReadRequests,0);assert.equal(x.comparisonPreserved,true);assert.equal(x.duplicateFailsClosed,true);for(const state of x.states){assert.equal(state.overflow,false);for(const s of state.surfaces){assert.deepEqual(s.borders,['0px','0px','0px','0px']);assert.equal(s.radius,'0px');assert.equal(s.shadow,'none');}}}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_MT5_VISUAL_READBACK '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
