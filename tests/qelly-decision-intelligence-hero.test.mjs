@@ -31,6 +31,9 @@ test('Decision Intelligence hero exposes current evidence dimensions without inv
   assert.ok(draw.indexOf('q-dpg-state--error')>=0);
   assert.ok(draw.indexOf('q-dpg-state--error')<draw.indexOf('+hero(data)'));
   assert.match(draw,/hero\(data\)\+decisionModeSwitcher\(\)/);
+  assert.ok(draw.includes('Fresh market evidence could not be loaded. No substitute data has been generated.'));
+  assert.ok(draw.includes('<details class="q-dpg-error-details"><summary>Technical details</summary><p>\'+escapeHtml(state.error)+\'</p></details>'));
+  assert.doesNotMatch(draw,/<details[^>]*\bopen\b[^>]*class="q-dpg-error-details"/);
   assert.doesNotMatch(route,/pageHead\('QELLY Decision Intelligence'/);
   assert.match(route,/qelly:chat-context/);
 });
