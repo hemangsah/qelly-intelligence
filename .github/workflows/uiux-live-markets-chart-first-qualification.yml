@@ -1,7 +1,7 @@
 name: Live Markets chart-first UI qualification
 on:
   push:
-    branches: [codex/uiux-live-markets-chart-first-qualification-v9-nov28]
+    branches: [codex/uiux-live-markets-chart-first-qualification-v10-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
-          const root='preview/market-network-hierarchy-e2e/',h=JSON.parse(await readFile(root+'report.json','utf8')),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));assert.equal(h.status,'passed');assert.equal(h.results.length,4);assert.equal(new Set(h.results.map(x=>x.appearance+'/'+x.width)).size,4);for(const row of h.results){assert.equal(row.writes,0);assert.equal(row.layout.overflow,false);assert.equal(row.layout.statusBeforeWorkbench,true);assert.equal(row.layout.workbenchBeforeMission,true);assert.equal(row.layout.missionBeforeCoverage,true);assert.ok(row.layout.chartTop<900);assert.ok(row.focus>=2);}assert.equal(s.status,'passed');assert.equal(s.results.length,8);assert.equal(s.newProvidersEnabled,false);assert.equal(s.numericalEnginesChanged,false);console.log('QELLY_LIVE_MARKETS_CHART_FIRST_CAPTURE '+JSON.stringify({candidate:"d2d0d0851750be348adc0f38c55c2ba027f22b5e",runner:process.env.GITHUB_SHA,hierarchyContexts:4,styleReadinessCases:8,writes:0,productionAccepted:false}));
+          const root='preview/market-network-hierarchy-e2e/',h=JSON.parse(await readFile(root+'report.json','utf8')),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));assert.equal(h.status,'passed');assert.equal(h.results.length,4);assert.equal(new Set(h.results.map(x=>x.appearance+'/'+x.width)).size,4);for(const row of h.results){assert.equal(row.writes,0);assert.equal(row.layout.overflow,false);assert.equal(row.layout.workbenchBeforeStatus,true);assert.equal(row.layout.statusBeforeMission,true);assert.equal(row.layout.missionBeforeCoverage,true);assert.ok(row.layout.chartTop<900);assert.ok(row.focus>=2);}assert.equal(s.status,'passed');assert.equal(s.results.length,8);assert.equal(s.newProvidersEnabled,false);assert.equal(s.numericalEnginesChanged,false);console.log('QELLY_LIVE_MARKETS_CHART_FIRST_CAPTURE '+JSON.stringify({candidate:"d2d0d0851750be348adc0f38c55c2ba027f22b5e",runner:process.env.GITHUB_SHA,hierarchyContexts:4,styleReadinessCases:8,writes:0,productionAccepted:false}));
           NODE
       - name: Publish private Live Markets evidence
         env:
