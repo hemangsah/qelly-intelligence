@@ -47,3 +47,24 @@ html[data-product-surface="production"] body #app #main .q-mt5-diagnostic-bounda
 @media(max-width:620px){
 html[data-product-surface="production"] body #app #main .q-mt5-diagnostics{padding:12px}
 html[data-product-surface="production"] body #app #main .q-mt5-diagnostic-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* MT5 visual-only report hierarchy: summary rail, prominent sample boundary, no parser/engine changes. */
+#main .q-mt5-report :where(.q-mt5-kpis,.q-mt5-kpi,.q-mt5-summary-row,.q-mt5-sample-warning,.q-mt5-chart,.q-mt5-breakdown,.q-mt5-statistical,.q-mt5-notes,.q-mt5-diagnostics,.q-mt5-diagnostic-card){border:0!important;border-radius:0!important;box-shadow:none!important}
+#main .q-mt5-report .q-mt5-kpis{display:grid!important;grid-template-columns:1fr!important;gap:0!important;padding-block:4px}
+#main .q-mt5-report .q-mt5-summary-row{display:grid!important;grid-template-columns:minmax(180px,.8fr) minmax(130px,.55fr) minmax(220px,1.15fr);gap:16px;align-items:baseline;min-height:56px;padding:10px 0!important;background:transparent!important}
+#main .q-mt5-report .q-mt5-summary-row span,#main .q-mt5-report .q-mt5-summary-row small{font-size:13px!important;line-height:1.5}
+#main .q-mt5-report .q-mt5-summary-row strong{margin:0!important;font-size:clamp(18px,1.8vw,24px)!important;text-align:right}
+#main .q-mt5-report .q-mt5-summary-row small{text-align:right}
+#main .q-mt5-report .q-mt5-sample-warning{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:13px 0!important;background:color-mix(in srgb,var(--warning,#dca842) 9%,transparent)!important}
+#main .q-mt5-report .q-mt5-sample-warning strong{font-size:12px;letter-spacing:.08em}
+#main .q-mt5-report .q-mt5-sample-warning span{font-size:13px;line-height:1.6;color:var(--q-text-secondary)}
+#main .q-mt5-report .q-mt5-charts{gap:24px!important}
+#main .q-mt5-report .q-mt5-chart,#main .q-mt5-report .q-mt5-breakdown,#main .q-mt5-report .q-mt5-diagnostics{padding-left:0!important;padding-right:0!important;background:transparent!important}
+#main .q-mt5-report .q-mt5-chart figcaption{max-width:72ch}
+@media(max-width:700px){
+  #main .q-mt5-report .q-mt5-summary-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+  #main .q-mt5-report .q-mt5-summary-row span{grid-column:1}
+  #main .q-mt5-report .q-mt5-summary-row strong{grid-column:2;grid-row:1;text-align:right}
+  #main .q-mt5-report .q-mt5-summary-row small{grid-column:1/-1;text-align:left}
+  #main .q-mt5-report .q-mt5-sample-warning{grid-template-columns:1fr;gap:6px}
+}

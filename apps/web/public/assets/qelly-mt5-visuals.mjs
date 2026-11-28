@@ -2,7 +2,7 @@ import {renderMt5ObservedDiagnostics} from './qelly-mt5-diagnostics.mjs';
 /* Wave DA presentational renderer. Input must be normalized, non-sensitive MT5 evidence. */
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=2)=>typeof v==='number'&&Number.isFinite(v)?new Intl.NumberFormat('en',{maximumFractionDigits:d}).format(v):'Not available';
-const metric=(title,value,note)=>'<article class="q-mt5-kpi"><span>'+esc(title)+'</span><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></article>';
+const metric=(title,value,note)=>'<article class="q-mt5-kpi q-mt5-summary-row" role="listitem"><span>'+esc(title)+'</span><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></article>';
 const polyline=(points,field)=>{
  if(!Array.isArray(points)||!points.length)return '';
  const numbers=points.map(x=>x[field]).filter(x=>typeof x==='number'&&Number.isFinite(x));
@@ -35,9 +35,11 @@ export function renderMt5ClosedDealEvidence(report,{id='mt5-evidence'}={}){
  '<section class="q-mt5-statistical"><h4>Sample-only statistical stress</h4><p>Bootstrapped mean P&amp;L interval: '+esc(stats.bootstrapMean95.map(n=>num(n,4)).join(' to '))+
  '. Reshuffled closed-deal drawdown 95th percentile: '+num(stats.reorderedDrawdown95,4)+'. These resamples do not predict future performance.</p></section>':
  '<p class="q-mt5-limit">Statistical resampling withheld: sample too small or outside the bounded analysis range.</p>';
+ const sampleWarning=s.grade==='LIMITED SAMPLE'?'<p class="q-mt5-sample-warning" role="note"><strong>LIMITED SAMPLE</strong><span>'+num(s.deals,0)+' realized closing deals. Treat every observed rate, subgroup and resample as descriptive only; this sample is not evidence of future performance.</span></p>':'';
  return '<section class="q-mt5-report" aria-label="MT5 closed-deal evidence"><header><p class="q-mt5-eyebrow">MT5 Report Analyzer · Observed closed deals</p><h3>Deal-by-deal performance</h3><p>'+esc(s.grade)+' · '+num(s.deals,0)+' realized closing deals · account currency unverified</p></header>'+
+ sampleWarning+
  '<p class="q-mt5-disclosure" role="note">These calculations use realized closing-deal P&amp;L. The curves are NOT broker account equity or balance. Starting capital, deposits, floating P&amp;L and entry-side costs are not reconciled.</p>'+
- '<div class="q-mt5-kpis">'+metric('Net closed-deal P&L',num(m.netPnl,4),'reported P&L units')+
+ '<div class="q-mt5-kpis" role="list" aria-label="Observed report summary">'+metric('Net closed-deal P&L',num(m.netPnl,4),'reported P&L units')+
  metric('Gross profit',num(m.grossProfit,4),'observed closing deals')+metric('Gross loss',num(m.grossLoss,4),'absolute amount')+
  metric('Profit factor',num(m.profitFactor,3),m.profitFactor===null?'no observed gross loss':'profit / loss')+
  metric('Mean per closed deal',num(m.expectedPnlPerDeal,4),'historical sample only')+
