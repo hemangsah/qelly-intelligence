@@ -278,10 +278,10 @@ export async function renderGlobalMarketNetwork(main,deps){
   symbolSelect?.addEventListener('change',mountChart);
   intervalSelect?.addEventListener('change',()=>{writePreferredMarketInterval(intervalSelect.value);mountChart();});
   main.querySelector('[data-action="refresh-network"]')?.addEventListener('click',()=>{chartHandle?.destroy?.();void renderGlobalMarketNetwork(main,deps);});
-  main.querySelectorAll('[data-network-view]').forEach((button)=>button.addEventListener('click',()=>{
+  main.querySelectorAll('.q-mn-view-switch [data-network-view]').forEach((button)=>button.addEventListener('click',()=>{
     const view=VIEWS[button.dataset.networkView]||VIEWS.scan;
     root.dataset.networkView=button.dataset.networkView;
-    main.querySelectorAll('[data-network-view]').forEach((item)=>item.setAttribute('aria-pressed',String(item===button)));
+    main.querySelectorAll('.q-mn-view-switch [data-network-view]').forEach((item)=>item.setAttribute('aria-pressed',String(item===button)));
     main.querySelector('[data-network-view-label]').textContent=view.label;
     main.querySelector('[data-network-view-title]').textContent=view.title;
     main.querySelector('[data-network-view-copy]').textContent=view.copy;

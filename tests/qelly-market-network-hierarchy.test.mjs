@@ -8,6 +8,8 @@ test('Live Markets puts chart workbench before mission and coverage without chan
   assert.ok(status>0&&workbench>status&&mission>workbench&&coverage>mission);
   for(const phrase of ['Cross-asset display','Live source board','Data reliability','TRADINGVIEW · DISPLAY ONLY','Qelly has not generated prices, candles, volume or market movement'])assert.equal(source.includes(phrase),true,phrase);
   assert.equal(source.includes("api('/api/v1/market/network')"),true);
+  assert.equal((source.match(/main\.querySelectorAll\('\.q-mn-view-switch \[data-network-view\]'\)/g)||[]).length,2);
+  assert.equal(source.includes("main.querySelectorAll('[data-network-view]')"),false);
   assert.equal(css.includes('UJ hierarchy correction'),true);
   assert.equal(css.includes('.q-mn-status-grid{display:flex!important'),true);
   assert.equal(css.includes('.q-mn-mission{gap:28px;border:0!important'),true);
