@@ -1,0 +1,85 @@
+name: Exact-production QELLY Verify editorial certification
+on:
+  push:
+    branches: [codex/uiux-verify-production-certification-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_UIUX_BASE_SHA: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: verify-production-cert
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production Verify owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const owners=[{"path":"scripts/qelly-verify-editorial-e2e.mjs","blob":"dc7b400f91dc334c751bbbfa6cff7bbdc47272bb"},{"path":"apps/web/public/assets/qelly-verify-product.mjs","blob":"f66f92f5a8f42717e7f20ccf4c8a59415296d6bd"},{"path":"apps/web/public/assets/qelly-v53-verify-convergence.css","blob":"6e78312bb16c6c68282043f389f980eb2f999760"}];for(const f of owners)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);assert.equal(process.env.QELLY_UIUX_BASE_SHA,'2f43f258e425dc18135332429f3f5bcff3af6bf2');
+          console.log('QELLY_VERIFY_PRODUCTION_SOURCE '+JSON.stringify({production:process.env.QELLY_UIUX_BASE_SHA,runner:process.env.GITHUB_SHA,owners:3,productChanges:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run Verify source contracts
+        run: node --test tests/qelly-v53-verify-subview-evidence.test.mjs tests/qelly-verify-evidence-report.test.mjs tests/qelly-verify-convergence-wave-m.test.mjs
+      - name: Run eight-context Verify editorial suite
+        run: node scripts/qelly-verify-editorial-e2e.mjs
+      - name: Validate ordinary labels and presentation contract
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/verify-editorial-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.cases,8);assert.equal(r.results.length,8);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.ordinaryVersionLabelsRemoved,true);assert.equal(x.provenanceDisclosure,true);assert.equal(x.definitionEvidenceClearance,true);assert.equal(x.sampleVisible,true);assert.equal(x.resetPreserved,true);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          console.log('QELLY_VERIFY_PRODUCTION_CAPTURE '+JSON.stringify({production:'2f43f258e425dc18135332429f3f5bcff3af6bf2',runner:process.env.GITHUB_SHA,contexts:8,ordinaryVersionLabelsRemoved:true,provenanceDisclosure:true,writes:0,productChanges:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Verify certification evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-verify-production-cert preview/verify-editorial-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Verify evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-verify-production-cert preview/verify-editorial-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/verify-editorial-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.cases,8);assert.equal(r.results.length,8);for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.ordinaryVersionLabelsRemoved,true);assert.equal(x.provenanceDisclosure,true);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.ok(pngs.length>=16);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_VERIFY_PRODUCTION_READBACK '+JSON.stringify({production:'2f43f258e425dc18135332429f3f5bcff3af6bf2',runner:process.env.GITHUB_SHA,contexts:8,images:pngs.length,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productChanges:false,productionAccepted:false}));
+          NODE
