@@ -128,43 +128,75 @@ function bindMetricCounter(element) {
   requestAnimationFrame(run);
 }
 
-function activateMotion() {
-  ensureAmbientLayers();
-  const revealSelectors = [
-    '.q-kpi', '.q-panel', '.q-category-card', '.q-venue-card', '.q-dex-card',
-    '.q-provider-card', '.q-research-card', '.q-notification-card', '.q-article-shell',
-    '.q-asset-hero', '.q-persona-card', '.q-universe-node', '.q-market-pulse-card',
-    '.q-about-stat', '.q-live-stage', '.q-feature-card', '.q-it-hero', '.q-it-guide',
-    '.q-it-panel', '.q-it-provider', '.q-it-news-grid article', '.q-calculator-card', '.q-saved-card',
-    '.q-mn-card', '.q-mn-panel', '.q-mn-status', '.q-mn-source', '.q-mn-guide',
-    '.q-v7-chart-panel', '.q-v7-provider-card', '.q-v7-reference-panel', '.q-mi-kpi',
-    '.q-mi-regime', '.q-verify-page article', '.q-about-page article', '.q-empty-state',
-    '.q-result-priority', '.q-chart-shell', '.q-v6-portfolio-row', '.q-v6-portfolio-analytic'
-  ];
-  const observer = new IntersectionObserver((entries) => {
+const revealSelectors = [
+  '.q-kpi', '.q-panel', '.q-category-card', '.q-venue-card', '.q-dex-card',
+  '.q-provider-card', '.q-research-card', '.q-notification-card', '.q-article-shell',
+  '.q-asset-hero', '.q-persona-card', '.q-universe-node', '.q-market-pulse-card',
+  '.q-about-stat', '.q-live-stage', '.q-feature-card', '.q-it-hero', '.q-it-guide',
+  '.q-it-panel', '.q-it-provider', '.q-it-news-grid article', '.q-calculator-card', '.q-saved-card',
+  '.q-mn-card', '.q-mn-panel', '.q-mn-status', '.q-mn-source', '.q-mn-guide',
+  '.q-v7-chart-panel', '.q-v7-provider-card', '.q-v7-reference-panel', '.q-mi-kpi',
+  '.q-mi-regime', '.q-verify-page article', '.q-about-page article', '.q-empty-state',
+  '.q-result-priority', '.q-chart-shell', '.q-v6-portfolio-row', '.q-v6-portfolio-analytic'
+];
+const revealSelector = revealSelectors.join(',');
+const magneticSelector = 'button:not([disabled]),a.q-button,[role="button"],[role="tab"],.q-nav-link,.q-theme-choice,.q-choice-row,.q-mn-link';
+let revealObserver = null;
+const motionNodes = (scope, selector) => {
+  const nodes = [];
+  if (scope instanceof Element && scope.matches(selector)) nodes.push(scope);
+  scope?.querySelectorAll?.(selector)?.forEach((node) => nodes.push(node));
+  return nodes;
+};
+const ensureRevealObserver = () => {
+  if (revealObserver) return revealObserver;
+  revealObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-inview');
-        observer.unobserve(entry.target);
+        revealObserver?.unobserve(entry.target);
         entry.target.querySelectorAll('.q-kpi-value').forEach(bindMetricCounter);
       }
     });
   }, { threshold: .055, rootMargin: '70px 0px' });
-  [...document.querySelectorAll(revealSelectors.join(','))].forEach((item, index) => bindReveal(item, observer, index));
-  document.querySelectorAll('button:not([disabled]),a.q-button,[role="button"],[role="tab"],.q-nav-link,.q-theme-choice,.q-choice-row,.q-mn-link').forEach(bindMagnetic);
+  return revealObserver;
+};
+
+function activateMotion(scope = document) {
+  ensureAmbientLayers();
+  const observer = ensureRevealObserver();
+  motionNodes(scope, revealSelector).forEach((item, index) => bindReveal(item, observer, index));
+  motionNodes(scope, magneticSelector).forEach(bindMagnetic);
 }
 
 let scheduled = false;
-function scheduleMotion() {
+const pendingMotionScopes = new Set();
+function scheduleMotion(scope = main || document) {
+  if (scope) pendingMotionScopes.add(scope);
   if (scheduled) return;
   scheduled = true;
   requestAnimationFrame(() => {
     scheduled = false;
-    activateMotion();
+    const scopes = [...pendingMotionScopes];
+    pendingMotionScopes.clear();
+    if (!scopes.length) return;
+    if (scopes.includes(main) || scopes.includes(document) || scopes.length > 12) activateMotion(main || document);
+    else scopes.forEach((item) => activateMotion(item));
   });
 }
 
-if (main) new MutationObserver(scheduleMotion).observe(main, { childList: true, subtree: true });
+if (main) new MutationObserver((records) => {
+  const added = [];
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node.nodeType !== 1 || node.matches?.('.q-button-ripple')) continue;
+      added.push(node);
+    }
+  }
+  if (!added.length) return;
+  if (added.length > 12) scheduleMotion(main);
+  else added.forEach((node) => scheduleMotion(node));
+}).observe(main, { childList: true, subtree: true });
 window.addEventListener('hashchange', () => {
   if (!main || prefersReduced()) return scheduleMotion();
   main.animate([
@@ -310,11 +342,17 @@ if (!document.getElementById('qelly-prompt2b-mobile-visual-closure')) {
   style.textContent = qellyMobileClosureCss;
   document.head.appendChild(style);
 }
-const removeStaticPersonaToast = () => {
+const removeStaticPersonaToast = (scope = document) => {
   if (root.dataset.preview !== 'static') return;
-  document.querySelectorAll('.q-toast').forEach((item) => {
+  const toasts = [];
+  if (scope instanceof Element && scope.matches('.q-toast')) toasts.push(scope);
+  scope?.querySelectorAll?.('.q-toast')?.forEach((item) => toasts.push(item));
+  toasts.forEach((item) => {
     if (/operating mode active/i.test(item.textContent || '')) item.remove();
   });
 };
-new MutationObserver(removeStaticPersonaToast).observe(document.body, { childList: true, subtree: true });
+new MutationObserver((records) => {
+  if (root.dataset.preview !== 'static') return;
+  for (const record of records) for (const node of record.addedNodes) if (node.nodeType === 1) removeStaticPersonaToast(node);
+}).observe(document.body, { childList: true, subtree: true });
 removeStaticPersonaToast();

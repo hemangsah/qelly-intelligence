@@ -22,6 +22,7 @@ const state={
 };
 const observers=[];
 const interactionDurations=new Map();
+let runtimeSignalHandler=null;
 let layoutShiftWindowStart=null;
 let layoutShiftWindowLast=null;
 let layoutShiftWindowValue=0;
@@ -124,7 +125,7 @@ export function installRuntimePerformanceObserver(){
   state.installedAt=new Date().toISOString();
 
   if(typeof globalThis.window?.addEventListener==='function'){
-    globalThis.window.addEventListener('qelly:runtime-signal',(event)=>{
+    runtimeSignalHandler=(event)=>{
       const detail=event?.detail||{};
       boundedPush(state.signals,{
         feature:String(detail.feature||'unknown').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,48),
@@ -132,7 +133,8 @@ export function installRuntimePerformanceObserver(){
         state:String(detail.state||'unknown').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,48),
         surface:String(detail.surface||'unknown').replace(/[^a-zA-Z0-9/_-]+/g,'-').slice(0,96)
       },MAX_RUNTIME_SIGNALS);
-    },{passive:true});
+    };
+    globalThis.window.addEventListener('qelly:runtime-signal',runtimeSignalHandler,{passive:true});
   }
 
   try{
@@ -213,6 +215,9 @@ export function installRuntimePerformanceObserver(){
 
 export function disconnectRuntimePerformanceObserver(){
   while(observers.length)observers.pop()?.disconnect?.();
+  if(runtimeSignalHandler&&typeof globalThis.window?.removeEventListener==='function')globalThis.window.removeEventListener('qelly:runtime-signal',runtimeSignalHandler);
+  runtimeSignalHandler=null;
+  state.installed=false;
 }
 
 export const __runtimePerformanceTest=Object.freeze({
