@@ -48,3 +48,11 @@ html[data-product-surface="production"] body #app #main .q-mt5-route-controls bu
 html[data-product-surface="production"] body #app #main .q-mt5-route-links a{display:inline-flex;align-items:center;min-height:44px}
 html[data-product-surface="production"] body #app #main .q-mt5-route :is(button,input,a):focus-visible{outline:2px solid var(--q-focus);outline-offset:4px}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-mt5-route{gap:28px}html[data-product-surface="production"] body #app #main .q-mt5-route-hero{gap:24px}}
+
+/* MT5 route owns its visual contract in production and isolated evidence runtimes. */
+#main .q-mt5-route .q-mt5-route-hero>div>p:not(.q-mt5-eyebrow),#main .q-mt5-route .q-mt5-route-empty p{font-size:16px!important;line-height:1.65!important}
+#main .q-mt5-route :where(.q-mt5-route-hero>div,.q-mt5-route-hero aside,.q-mt5-route-upload,.q-mt5-route-primary,.q-mt5-route-empty,.q-mt5-route-pair-help,.q-mt5-route-controls,.q-mt5-route-grid){border:0!important;border-radius:0!important;box-shadow:none!important}
+#main .q-mt5-route :where(.q-mt5-route-clear,.q-mt5-route-controls button,.q-mt5-route-drop){min-height:44px!important}
+
+#main .q-mt5-route :where(.q-mt5-route-drop,.q-mt5-route-controls button,.q-mt5-route-clear,.q-mt5-route-links,.q-mt5-route-upload,.q-mt5-route-primary,.q-mt5-route-empty,.q-mt5-route-pair-help,.q-mt5-route-grid,.q-mt5-route-hero,.q-mt5-route-hero>div,.q-mt5-route-hero aside){border:0!important;border-radius:0!important;box-shadow:none!important}
+#main .q-mt5-route .q-mt5-route-controls button{background:transparent!important;color:var(--q-text)!important}
