@@ -376,3 +376,26 @@ html[data-production-system="v8"] body #app #main .q-mn-error>strong{font-size:1
 @media(prefers-reduced-motion:reduce){
   html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"] *{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* UJ hierarchy correction: chart-first market orientation with borderless ordinary surfaces. */
+html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head{min-height:0!important}
+html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important;gap:18px!important;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+html[data-production-system="v8"] body #app #main .q-mn-status{flex:1 0 150px;min-height:0!important;padding:10px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-mn-status strong{margin-top:4px!important;font-size:15px!important}
+html[data-production-system="v8"] body #app #main .q-mn-status small{margin-top:3px!important;font-size:11px!important}
+html[data-production-system="v8"] body #app #main .q-mn-workbench{margin-top:2px}
+html[data-production-system="v8"] body #app #main .q-mn-mission{gap:28px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
+html[data-production-system="v8"] body #app #main .q-mn-mission__copy,html[data-production-system="v8"] body #app #main .q-mn-mission__outcome{min-height:0;padding:22px 0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-mn-mission__copy h2{font-size:clamp(26px,3.2cqi,44px)}
+html[data-production-system="v8"] body #app #main .q-mn-coverage-shell{padding:20px 0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-mn-coverage-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+html[data-production-system="v8"] body #app #main .q-mn-coverage-grid article,html[data-production-system="v8"] body #app #main .q-mn-panel,html[data-production-system="v8"] body #app #main .q-mn-card,html[data-production-system="v8"] body #app #main .q-mn-source,html[data-production-system="v8"] body #app #main .q-mn-live-row{border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-mn-coverage-grid article{min-height:0;padding:14px 0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-mn-panel-head,html[data-production-system="v8"] body #app #main .q-mn-panel-body{padding-left:0!important;padding-right:0!important}
+html[data-production-system="v8"] body #app #main .q-mn-live-row{padding:11px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-mn-source{min-height:0;padding:16px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-mn-source dl{background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-mn-source dl>div{padding:8px 0;background:transparent!important}
+@container(max-width:680px){html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important}html[data-production-system="v8"] body #app #main .q-mn-mission{gap:10px}}
+
+html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowrap!important}.q-mn-status small{white-space:normal}
