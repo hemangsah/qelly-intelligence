@@ -380,7 +380,7 @@ html[data-production-system="v8"] body #app #main .q-mn-error>strong{font-size:1
 /* UJ hierarchy correction: chart-first market orientation with borderless ordinary surfaces. */
 html[data-production-system="v8"] body #app #main .q-market-network[data-network-experience="mission-control-v2"]>.q-page-head{min-height:0!important}
 html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important;gap:18px!important;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
-html[data-production-system="v8"] body #app #main .q-mn-status{flex:1 0 150px;min-height:0!important;padding:10px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-mn-status{flex:1 0 150px;min-height:0!important;padding:4px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 html[data-production-system="v8"] body #app #main .q-mn-status strong{margin-top:4px!important;font-size:15px!important}
 html[data-production-system="v8"] body #app #main .q-mn-status small{margin-top:3px!important;font-size:11px!important}
 html[data-production-system="v8"] body #app #main .q-mn-workbench{margin-top:2px}
@@ -441,3 +441,5 @@ html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowra
   #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-method{width:auto!important;flex:0 0 auto}
   #main>.q-worldclass-context:has(+ .q-market-network) .q-worldclass-method summary{width:auto!important}
 }
+
+html[data-production-system="v8"] body #app #main .q-mn-status small{line-height:1.2!important}
