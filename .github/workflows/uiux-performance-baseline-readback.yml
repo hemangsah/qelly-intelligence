@@ -1,7 +1,7 @@
 name: Hotspot performance baseline independent readback
 on:
   push:
-    branches: [codex/uiux-performance-baseline-readback-v2-nov28]
+    branches: [codex/uiux-performance-baseline-readback-v3-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +51,7 @@ jobs:
           const nums=(key)=>metrics.map(x=>x[key]).filter(Number.isFinite),max=a=>a.length?Math.max(...a):null,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
           const long=metrics.flatMap(x=>x.longTasks.map(d=>({route:x.route,width:x.width,appearance:x.appearance,mode:x.mode,duration:d})));
           const summary={lcpMs:{max:max(nums('lcp')),mean:mean(nums('lcp')),samples:nums('lcp').length},cls:{max:max(nums('cls')),mean:mean(nums('cls'))},longTasks:{count:long.length,over200ms:long.filter(x=>x.duration>200).length,maxMs:max(long.map(x=>x.duration))},domNodes:{max:max(nums('domNodes')),mean:mean(nums('domNodes'))},resourceCount:{max:max(nums('resourceCount')),mean:mean(nums('resourceCount'))},resourceBytes:{max:max(nums('resourceBytes')),mean:mean(nums('resourceBytes'))},taskDurationDelta:{max:max(nums('taskDelta')),mean:mean(nums('taskDelta'))},scriptDurationDelta:{max:max(nums('scriptDelta')),mean:mean(nums('scriptDelta'))}};
-          console.log('QELLY_HOTSPOT_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production,evidenceSource:source,run:46105658648,attempt:1,assetId,bytes,digest:expectedDigest,files:verified.files,manifestSha256:verified.manifestSha256,cases:48,writeKinds,writes,writeClassification:'external TradingView Snowplow telemetry blocked by harness; zero Qelly protected/business-state writes observed',summary,boundary:report.boundary,productionAccepted:false}));
+          const slowest=metrics.filter(x=>Number.isFinite(x.lcp)).sort((a,b)=>b.lcp-a.lcp).slice(0,12);const byRoute=Object.fromEntries(['decision-provenance','dex-discovery','live-markets'].map(route=>{const rows=metrics.filter(x=>x.route===route),lcps=rows.map(x=>x.lcp).filter(Number.isFinite);return[route,{lcpMax:max(lcps),lcpMean:mean(lcps),clsMax:max(rows.map(x=>x.cls)),resourceBytesMax:max(rows.map(x=>x.resourceBytes)),domNodesMax:max(rows.map(x=>x.domNodes))}]}));
+          console.log('QELLY_HOTSPOT_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production,evidenceSource:source,run:46105658648,attempt:1,assetId,bytes,digest:expectedDigest,files:verified.files,manifestSha256:verified.manifestSha256,cases:48,writeKinds,writes,writeClassification:'external TradingView Snowplow telemetry blocked by harness; zero Qelly protected/business-state writes observed',summary,slowest,byRoute,boundary:report.boundary,productionAccepted:false}));
           
           NODE
