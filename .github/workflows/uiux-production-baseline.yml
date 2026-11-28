@@ -1,59 +1,113 @@
-name: UIUX Production Baseline
+name: Specialist Receipt Chat UI Qualification
 on:
-  pull_request:
-    branches: [release/qelly-global-public-beta]
-    paths:
-      - scripts/qelly-uiux-production-audit.mjs
-      - .github/workflows/uiux-production-baseline.yml
+  push:
+    branches: [codex/uiux-specialist-chat-qualification-v2-nov28]
   workflow_dispatch:
-    inputs:
-      production_sha:
-        description: Exact production revision to audit
-        required: true
-        type: string
 permissions:
   contents: read
-concurrency:
-  group: qelly-uiux-baseline-${{ github.ref }}
-  cancel-in-progress: false
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: specialist-chat
+  QELLY_REQUIRE_PUBLIC_RUNTIME: 'true'
+  QELLY_PROMPT2C_PUBLIC_BETA: 'true'
+  QELLY_PUBLIC_SITE_URL: https://terminal.qellyintelligence.com
+  QELLY_PUBLIC_SUPABASE_URL: https://ssdgfgqnjlwzkgukzeef.supabase.co
+  QELLY_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_shape_only_012345678901234567890123456789
+  QELLY_DEPLOYMENT_ENVIRONMENT: production
+  QELLY_EVIDENCE_CONTEXT: cloudflare-pages-production
+  QELLY_ENABLE_AUTH: 'true'
+  QELLY_ENABLE_AUTH_EMAIL_DELIVERY: 'true'
+  QELLY_ENABLE_CLOUD_SYNC: 'true'
+  QELLY_ENABLE_LIVE_PROVIDERS: 'true'
+  QELLY_ENABLE_FEEDBACK_WRITES: 'true'
 jobs:
-  audit-live-routes:
+  capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        appearance: [dark, light]
-        width: [1440, 390]
-    env:
-      QELLY_UIUX_BASE_SHA: ${{ inputs.production_sha || '07979b7a3fab5d890e3255e47616c540531e87ae' }}
-      QELLY_UIUX_APPEARANCE: ${{ matrix.appearance }}
-      QELLY_UIUX_WIDTH: ${{ matrix.width }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '22'
           cache: npm
-      - name: Install locked cloud-only audit dependencies
+      - name: Guard candidate-equivalent product and test owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+          assert.equal(execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),'2d6a11e20a9d3df009b1ebf1b432d875fbe89ee0');assert.equal(execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim(),'.github/workflows/uiux-production-baseline.yml');
+          for(const f of [{"path":"apps/web/public/assets/routes/advanced-chart.mjs","blob":"53d47794e789a66fda99356a6f1d01201666fbc9"},{"path":"apps/web/public/assets/routes/advanced-chart-v2.css","blob":"f80706dd887406ad8bd34d0c0dd3f14d19bd195f"},{"path":"apps/web/public/assets/routes/asset-intelligence.mjs","blob":"5268fa389ef49ff642663348b71e14439b2ce0da"},{"path":"apps/web/public/assets/routes/asset-intelligence-v2.css","blob":"6c08cba55a64f9f73fe7f5b6baf7bdcb24dc5287"},{"path":"apps/web/public/assets/ai/qelly-chat.mjs","blob":"2f112fdf32195b66c89c8c888276b46c1c7a2d43"},{"path":"scripts/qelly-chat-keyboard-e2e.mjs","blob":"36d06dc414b6b5d03fbf60b877c1574c535334aa"},{"path":"scripts/verify-published-browser-evidence.mjs","blob":"331e3eaa5482a6f754024c945f6d8b9446954f3b"}]){assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);assert.equal(execFileSync('git',['rev-parse','HEAD^:'+f.path],{encoding:'utf8'}).trim(),f.blob,f.path);}
+          console.log('QELLY_SPECIALIST_SOURCE_EQUIVALENCE '+JSON.stringify({candidate:'2d6a11e20a9d3df009b1ebf1b432d875fbe89ee0',runner:process.env.GITHUB_SHA,matchedFiles:7,workflowOnlyRunnerDelta:true,productionAccepted:false}));
+          NODE
+      - name: Install locked cloud-only dependencies
         run: npm ci --ignore-scripts
-      - name: Install cloud Chromium
-        run: npx --no-install playwright install --with-deps chromium
-      - name: Audit actual production routes without protected writes
-        run: node scripts/qelly-uiux-production-audit.mjs
-      - name: Keep baseline screens and measurements in cloud
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
-          name: qelly-uiux-baseline-${{ env.QELLY_UIUX_BASE_SHA }}-${{ matrix.appearance }}-${{ matrix.width }}
-          path: uiux-audit
-          retention-days: 30
-      - name: Publish compact receipt
+          python-version: '3.12'
+      - name: Install the matched official Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.65.0
+          timeout 5m python -m playwright install chromium
+          chromium_path="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+          /usr/bin/chromium --version | grep -E '(^| )158\.'
+      - name: Build exact cloud-only public frontend
+        run: npm run build:frontend
+      - name: Execute all original Chat and new real-receipt journeys
+        run: node scripts/qelly-chat-keyboard-e2e.mjs
+      - name: Preserve source-qualified images and report privately
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-specialist-chat-focus preview/chat-keyboard-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          name: qelly-uiux-baseline-receipt-${{ matrix.appearance }}-${{ matrix.width }}
-          path: uiux-audit/receipt.json
-          retention-days: 30
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Read exact private capture with read-only access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-specialist-chat-focus preview/chat-keyboard-e2e
+      - name: Independently enforce the canonical receipt and pixel contract
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';import{createHash}from'node:crypto';import{validateDexTypographyPng}from'./scripts/qelly-dex-typography-png.mjs';
+          const owner=await readFile('scripts/verify-published-browser-evidence.mjs','utf8'),a=owner.indexOf("const specialistReceiptRows=keyboard.specialistReceiptResults;"),b=owner.indexOf("\nlet geometryChecks",a);assert.ok(a>=0&&b>a);const contract=owner.slice(a,b).trim();assert.equal(contract,"const specialistReceiptRows=keyboard.specialistReceiptResults;\nif(keyboard.specialistReceiptCases!==6||keyboard.expectedSpecialistReceiptCases!==6||!Array.isArray(specialistReceiptRows)||specialistReceiptRows.length!==6||new Set(specialistReceiptRows.map(row=>row.width+'/'+row.appearance)).size!==6||!Array.isArray(keyboard.specialistReceiptFailures)||keyboard.specialistReceiptFailures.length)throw Error('Specialist receipt clearance matrix incomplete');\nfor(const row of specialistReceiptRows){\n if(row.source!==sha||row.route!=='asset-intelligence'||![1440,390,320].includes(row.width)||row.height!==900||!['dark','light'].includes(row.appearance)||row.status!=='passed'||row.protectedWrites!==0||!Array.isArray(row.pageErrors)||row.pageErrors.length||row.shortcutOpenedWhileHidden!==true)throw Error('Specialist receipt journey mismatch');\n if(row.readiness?.resolvedAppearance!==row.appearance||row.readiness.appReady!==true||row.readiness.brandReady!==true||typeof row.appearanceControlInitiallyDisabled!=='boolean'||typeof row.appearanceFallbackClicked!=='boolean')throw Error('Specialist appearance readiness mismatch');\n if(!Number.isSafeInteger(row.fixturePort)||row.fixturePort<1||row.fixturePort>65535||!Number.isSafeInteger(row.fixturePreferenceWrites)||row.fixturePreferenceWrites<0||!Array.isArray(row.fixturePreferenceWriteRequests)||row.fixturePreferenceWriteRequests.length!==row.fixturePreferenceWrites)throw Error('Specialist preference fixture accounting mismatch');\n for(const write of row.fixturePreferenceWriteRequests)if(!['POST','PUT','PATCH'].includes(write.method)||write.origin!=='http://127.0.0.1:'+row.fixturePort||write.path!=='/api/v1/preferences/layout'||write.transport!=='isolated-loopback-fixture'||!Number.isInteger(write.responseStatus)||write.responseStatus<100||write.responseStatus>599||(write.responseStatus>=300&&write.responseStatus<400))throw Error('Specialist preference write escaped its isolated fixture');\n for(const state of [row.receipt,row.ledger])if(!state||state.state!=='content'||state.opacity!==0||state.pointerEvents!=='none'||state.tabIndex!==-1||state.ariaHidden!=='true'||state.evidenceReceivesHit!==true||!Number.isFinite(state.overlapWidth)||state.overlapWidth<=1||!Number.isFinite(state.overlapHeight)||state.overlapHeight<=1)throw Error('Specialist evidence is blocked by the dock');\n if(row.restored?.state!=='clear'||row.restored.opacity!==1||row.restored.tabIndex!==0||row.restored.ariaHidden!=='false')throw Error('Chat dock failed to restore outside evidence');\n const image=row.screenshot,expected='asset-receipt-'+row.width+'-'+row.appearance+'.png';if(!image||image.file!==expected||image.width!==row.width||image.height!==900||!/^[a-f0-9]{64}$/.test(image.sha256))throw Error('Specialist screenshot binding mismatch');const bytes=await readFile(root+'chat-keyboard-e2e/'+expected);if(createHash('sha256').update(bytes).digest('hex')!==image.sha256)throw Error('Specialist screenshot checksum mismatch');validateDexTypographyPng(bytes,{width:row.width,height:900});\n}");const canonicalContractSha256=createHash('sha256').update(contract).digest('hex');
+          const root='preview/',sha=process.env.GITHUB_SHA,bytes=await readFile(root+'chat-keyboard-e2e/report.json'),keyboard=JSON.parse(bytes);assert.equal(keyboard.releaseSha,sha);assert.equal(keyboard.status,'passed');assert.equal(keyboard.cases,18);assert.equal(keyboard.results.length,18);assert.equal(new Set(keyboard.results.map(r=>r.route+'/'+r.width+'/'+r.appearance)).size,18);for(const row of keyboard.results){assert.equal(row.status,'passed');assert.equal(row.posts,0);}
+          const specialistReceiptRows=keyboard.specialistReceiptResults;
+          if(keyboard.specialistReceiptCases!==6||keyboard.expectedSpecialistReceiptCases!==6||!Array.isArray(specialistReceiptRows)||specialistReceiptRows.length!==6||new Set(specialistReceiptRows.map(row=>row.width+'/'+row.appearance)).size!==6||!Array.isArray(keyboard.specialistReceiptFailures)||keyboard.specialistReceiptFailures.length)throw Error('Specialist receipt clearance matrix incomplete');
+          for(const row of specialistReceiptRows){
+           if(row.source!==sha||row.route!=='asset-intelligence'||![1440,390,320].includes(row.width)||row.height!==900||!['dark','light'].includes(row.appearance)||row.status!=='passed'||row.protectedWrites!==0||!Array.isArray(row.pageErrors)||row.pageErrors.length||row.shortcutOpenedWhileHidden!==true)throw Error('Specialist receipt journey mismatch');
+           if(row.readiness?.resolvedAppearance!==row.appearance||row.readiness.appReady!==true||row.readiness.brandReady!==true||typeof row.appearanceControlInitiallyDisabled!=='boolean'||typeof row.appearanceFallbackClicked!=='boolean')throw Error('Specialist appearance readiness mismatch');
+           if(!Number.isSafeInteger(row.fixturePort)||row.fixturePort<1||row.fixturePort>65535||!Number.isSafeInteger(row.fixturePreferenceWrites)||row.fixturePreferenceWrites<0||!Array.isArray(row.fixturePreferenceWriteRequests)||row.fixturePreferenceWriteRequests.length!==row.fixturePreferenceWrites)throw Error('Specialist preference fixture accounting mismatch');
+           for(const write of row.fixturePreferenceWriteRequests)if(!['POST','PUT','PATCH'].includes(write.method)||write.origin!=='http://127.0.0.1:'+row.fixturePort||write.path!=='/api/v1/preferences/layout'||write.transport!=='isolated-loopback-fixture'||!Number.isInteger(write.responseStatus)||write.responseStatus<100||write.responseStatus>599||(write.responseStatus>=300&&write.responseStatus<400))throw Error('Specialist preference write escaped its isolated fixture');
+           for(const state of [row.receipt,row.ledger])if(!state||state.state!=='content'||state.opacity!==0||state.pointerEvents!=='none'||state.tabIndex!==-1||state.ariaHidden!=='true'||state.evidenceReceivesHit!==true||!Number.isFinite(state.overlapWidth)||state.overlapWidth<=1||!Number.isFinite(state.overlapHeight)||state.overlapHeight<=1)throw Error('Specialist evidence is blocked by the dock');
+           if(row.restored?.state!=='clear'||row.restored.opacity!==1||row.restored.tabIndex!==0||row.restored.ariaHidden!=='false')throw Error('Chat dock failed to restore outside evidence');
+           const image=row.screenshot,expected='asset-receipt-'+row.width+'-'+row.appearance+'.png';if(!image||image.file!==expected||image.width!==row.width||image.height!==900||!/^[a-f0-9]{64}$/.test(image.sha256))throw Error('Specialist screenshot binding mismatch');const bytes=await readFile(root+'chat-keyboard-e2e/'+expected);if(createHash('sha256').update(bytes).digest('hex')!==image.sha256)throw Error('Specialist screenshot checksum mismatch');validateDexTypographyPng(bytes,{width:row.width,height:900});
+          }
+          console.log('QELLY_SPECIALIST_CHAT_PRIVATE_READBACK '+JSON.stringify({source:sha,candidate:'2d6a11e20a9d3df009b1ebf1b432d875fbe89ee0',originalChatCases:18,specialistReceiptCases:6,decodedImages:6,protectedWrites:0,independentReadOnlyJob:true,canonicalContractSha256,reportSha256:createHash('sha256').update(bytes).digest('hex'),productionAccepted:false,fullChatWaveAccepted:false}));
+          NODE
