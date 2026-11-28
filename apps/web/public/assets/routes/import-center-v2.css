@@ -21,3 +21,8 @@
 .q-import-page .q-import-batches .q-record-row{padding:12px 0!important;background:transparent!important}.q-import-page .q-import-batches .q-record-row+.q-record-row{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
 @media(max-width:760px){.q-import-page .q-import-source .q-panel-body{grid-template-columns:1fr}.q-import-page .q-import-source .q-setting:first-child,.q-import-page .q-import-source .q-setting:nth-child(2),.q-import-page .q-import-source #import-preview{grid-column:1;grid-row:auto}}
 @media(max-width:560px){.q-import-page .q-import-summary{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}.q-import-page .q-import-summary>.q-kpi,.q-import-page .q-import-summary>.q-kpi+.q-kpi{padding:10px 12px 10px 0!important;border-left:0!important}.q-import-page .q-import-summary>.q-kpi:nth-child(even){padding-left:12px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}}
+
+/* Import form boundaries own their geometry after shared production decoration. */
+html body #app #main .q-import-page .q-import-source :where(select,textarea){border:1px solid var(--q-border)!important;border-radius:6px!important;background:var(--q-surface)!important;color:var(--q-text)!important}
+html body #app #main .q-import-page .q-import-source select{min-height:44px!important}
+html body #app #main .q-import-page .q-import-source textarea{min-height:230px!important;padding:14px!important}
