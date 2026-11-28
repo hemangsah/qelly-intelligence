@@ -1,0 +1,93 @@
+name: UIUX responsive gap matrix
+on:
+  push:
+    branches: [codex/uiux-responsive-gap-matrix-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_UIUX_BASE_SHA: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: uiux-responsive-gap
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - appearance: dark
+            width: 1280
+          - appearance: light
+            width: 1280
+          - appearance: dark
+            width: 768
+          - appearance: light
+            width: 768
+          - appearance: dark
+            width: 360
+          - appearance: light
+            width: 360
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      QELLY_UIUX_APPEARANCE: ${{ matrix.appearance }}
+      QELLY_UIUX_WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production audit owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';const exact=[{path:'scripts/qelly-uiux-production-audit.mjs',blob:'dbd1601059428731005fa55f9dde8418d8396edf'},{path:'apps/web/public/assets/route-registry.mjs',blob:'e741b76c9ca0a62071b8ea03b90bd57bad49529d'},{path:'functions/api/v1/formula-screener.js',blob:'2da33e94c01c039297404d864f8c2b1c8d4a3ec2'}];for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);assert.equal(process.env.QELLY_UIUX_BASE_SHA,'2f43f258e425dc18135332429f3f5bcff3af6bf2');console.log('QELLY_UIUX_RESPONSIVE_OWNER_GUARD '+JSON.stringify({production:process.env.QELLY_UIUX_BASE_SHA,runner:process.env.GITHUB_SHA,routeCount:72,width:Number(process.env.QELLY_UIUX_WIDTH),appearance:process.env.QELLY_UIUX_APPEARANCE,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Capture all 72 routes cold and warm
+        run: node scripts/qelly-uiux-production-audit.mjs
+      - name: Validate exact responsive context receipt
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';const receipt=JSON.parse(await readFile('uiux-audit/receipt.json','utf8'));assert.equal(receipt.sourceSha,'2f43f258e425dc18135332429f3f5bcff3af6bf2');assert.equal(receipt.routeCount,72);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.appearance,process.env.QELLY_UIUX_APPEARANCE);assert.equal(receipt.width,Number(process.env.QELLY_UIUX_WIDTH));assert.equal(receipt.productionAcceptance,false);console.log('QELLY_UIUX_RESPONSIVE_CONTEXT '+JSON.stringify(receipt));
+          NODE
+      - name: Publish private responsive context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+          QELLY_EVIDENCE_INCLUDE_HIDDEN: 'true'
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-uiux-responsive-${{ matrix.appearance }}-${{ matrix.width }}-2f43f258e425dc18135332429f3f5bcff3af6bf2 uiux-audit
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download all six private responsive contexts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_PATTERN: 'qelly-uiux-responsive-*'
+        run: node scripts/qelly-private-evidence-transport.mjs download '' "${{ runner.temp }}/uiux-responsive"
+      - name: Independently verify 864 route-load observations
+        env:
+          QELLY_AUDIT_ROOT: ${{ runner.temp }}/uiux-responsive
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readdir,readFile}from'node:fs/promises';import{join}from'node:path';import{createHash}from'node:crypto';const root=process.env.QELLY_AUDIT_ROOT,dirs=(await readdir(root)).filter(x=>x.startsWith('qelly-uiux-responsive-')).sort();assert.equal(dirs.length,6);const seen=new Set(),artifacts=[],defects=[];let screenshots=0;for(const dir of dirs){const p=join(root,dir),receipt=JSON.parse(await readFile(join(p,'receipt.json'),'utf8'));assert.equal(receipt.sourceSha,'2f43f258e425dc18135332429f3f5bcff3af6bf2');assert.equal(receipt.routeCount,72);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.productionAcceptance,false);const key=receipt.appearance+'/'+receipt.width;assert.ok(!seen.has(key));seen.add(key);assert.ok(['dark','light'].includes(receipt.appearance));assert.ok([1280,768,360].includes(receipt.width));const names=['QELLY_UIUX_ROUTE_AUDIT.csv','QELLY_UIUX_DEFECT_REGISTER.json','QELLY_UIUX_STYLE_OWNERSHIP.json','QELLY_UIUX_PERFORMANCE_BASELINE.json','QELLY_UIUX_THEME_MATRIX.json','QELLY_UIUX_VERSION_LABEL_AUDIT.json','QELLY_UIUX_FIRST_PAINT_AUDIT.json','QELLY_UIUX_BLOCKED_REQUESTS.json'];for(const name of names){const b=await readFile(join(p,name));assert.ok(b.length>10);artifacts.push({context:key,name,sha256:createHash('sha256').update(b).digest('hex')});}const ds=JSON.parse(await readFile(join(p,'QELLY_UIUX_DEFECT_REGISTER.json'),'utf8'));assert.ok(Array.isArray(ds));defects.push({context:key,count:ds.length});const pngs=(await readdir(p)).filter(x=>x.endsWith('.png'));assert.equal(pngs.length,144);screenshots+=pngs.length;}
+          assert.equal(seen.size,6);assert.equal(artifacts.length,48);assert.equal(screenshots,864);console.log('QELLY_UIUX_RESPONSIVE_INDEPENDENT_READBACK '+JSON.stringify({production:'2f43f258e425dc18135332429f3f5bcff3af6bf2',runner:process.env.GITHUB_SHA,contexts:[...seen].sort(),routeLoadObservations:864,screenshotsVerified:screenshots,auditArtifacts:artifacts.length,machineDetectedDefects:defects.reduce((n,x)=>n+x.count,0),defects,protectedWrites:0,independentReadOnlyJob:true,humanVisualAcceptance:false,productionAccepted:false}));
+          NODE
