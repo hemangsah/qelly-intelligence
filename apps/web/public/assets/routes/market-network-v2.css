@@ -421,3 +421,8 @@ html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowra
  .q-worldclass-context[data-route="live-markets"] .q-worldclass-method{flex:0 0 auto;width:auto}
  .q-worldclass-context[data-route="live-markets"] .q-worldclass-method summary{width:auto}
 }
+
+/* UJ compact status rail height: preserve all labels while keeping orientation secondary to the chart. */
+html[data-production-system="v8"] body #app #main .q-mn-status{padding:5px 0!important;gap:1px!important}
+html[data-production-system="v8"] body #app #main .q-mn-status strong{margin-top:2px!important;line-height:1.15!important}
+html[data-production-system="v8"] body #app #main .q-mn-status small{margin-top:1px!important;line-height:1.25!important}
