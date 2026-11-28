@@ -1,7 +1,7 @@
 name: Isolated Decision clearance stress
 on:
   push:
-    branches: [codex/uiux-decision-clearance-stress-nov28]
+    branches: [codex/uiux-decision-clearance-stress-activation-v3-nov28]
   workflow_dispatch:
 permissions:
   contents: read
