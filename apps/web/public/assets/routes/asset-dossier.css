@@ -61,3 +61,15 @@
 }
 
 .q-dossier .q-status{border:0;border-radius:0;background:transparent;padding:0;box-shadow:none}
+
+/* UK Asset Dossier: chart-first research/evidence structure using existing governed contracts only. */
+.q-dossier-research-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:clamp(24px,3vw,44px);align-items:start}
+.q-dossier-context{display:grid;gap:18px;min-width:0}.q-dossier-context h2,.q-dossier-timeline h2{margin:0 0 8px}.q-dossier-context p,.q-dossier-timeline p{margin:0;color:var(--q-text-secondary);max-width:78ch}
+.q-dossier-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:0}.q-dossier-identity>div{display:grid;gap:4px;min-width:0;padding:8px 0}.q-dossier-identity dt{color:var(--q-text-secondary)}.q-dossier-identity dd{margin:0;overflow-wrap:anywhere}
+.q-dossier-tracks{display:grid;gap:0}.q-dossier-tracks>div{display:grid;grid-template-columns:minmax(130px,.75fr) auto minmax(180px,1.4fr);gap:12px;align-items:start;padding:12px 0;border:0}.q-dossier-tracks>div+div{border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)}.q-dossier-tracks strong{font-size:12px;letter-spacing:.08em}.q-dossier-tracks small{color:var(--q-text-secondary);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.q-dossier-timeline{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:32px;align-items:start}.q-dossier-timeline ol{display:grid;gap:0;list-style:none;margin:0;padding:0}.q-dossier-timeline li{display:grid;grid-template-columns:minmax(120px,.55fr) minmax(0,1fr);gap:4px 18px;padding:12px 0}.q-dossier-timeline li+li{border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)}.q-dossier-timeline li span{color:var(--q-text-secondary)}.q-dossier-timeline li strong,.q-dossier-timeline li small{overflow-wrap:anywhere}.q-dossier-timeline li small{grid-column:2;color:var(--q-text-secondary)}
+@media(max-width:900px){.q-dossier-research-grid,.q-dossier-timeline{grid-template-columns:1fr}.q-dossier-tracks>div{grid-template-columns:minmax(120px,.7fr) auto}.q-dossier-tracks small{grid-column:1/-1}}
+@media(max-width:520px){.q-dossier-identity{grid-template-columns:1fr}.q-dossier-timeline li{grid-template-columns:1fr}.q-dossier-timeline li small{grid-column:1}.q-dossier-tracks>div{grid-template-columns:1fr auto}}
+
+/* Asset Dossier owns its ordinary surface geometry after shared motion decoration. */
+html[data-product-surface="production"] body #app #main .q-dossier :where(#asset-chart,.q-dossier-context,.q-dossier-evidence,.q-dossier-timeline,.q-dossier-research,.q-dossier-volume details){border:0!important;border-radius:0!important;box-shadow:none!important}

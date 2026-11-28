@@ -1,0 +1,83 @@
+name: Asset Dossier governed depth qualification
+on:
+  push:
+    branches: [codex/uiux-asset-dossier-depth-qualification-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: asset-dossier-depth
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact four-file Asset Dossier candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/app.js","blob":"af780b7d990ac9a73469a83a5495e24440295d8c"},{"path":"apps/web/public/assets/routes/asset-dossier.css","blob":"a3427a569c9d0285bdaaccadbf0f433558a43408"},{"path":"scripts/qelly-asset-dossier-boxless-e2e.mjs","blob":"7333622af4013a2bb32d7a89ae46c34a0c4dcb2d"},{"path":"tests/public-live-asset-dossier.test.mjs","blob":"835210e44c3d6377531aaa524c946755280ce06b"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_ASSET_DOSSIER_DEPTH_SOURCE '+JSON.stringify({candidate:"1615c03051cc11a36702ce06baa9c6b5df1b3884",runner:process.env.GITHUB_SHA,matchedFiles:4,newProviders:false,numericalEngineChanged:false,execution:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run public Asset Dossier truth contracts
+        run: node --test tests/public-live-asset-dossier.test.mjs tests/public-asset-research-network.test.mjs
+      - name: Execute existing 10-context boxless Dossier suite
+        run: node scripts/qelly-asset-dossier-boxless-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/asset-dossier-boxless-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,10);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,10);assert.equal(r.volumeFailureCases.length,3);assert.equal(r.outageFailsClosed,true);
+          for(const row of r.results){assert.ok(['dark','light'].includes(row.appearance));assert.ok([1440,1024,768,390,320].includes(row.width));assert.equal(row.nonReadRequests,0);assert.equal(row.layout.overflow,false);assert.equal(row.chartTableAndZoom,true);assert.equal(row.dataDetailsDialog,true);assert.ok(row.actionFocus>=2);assert.equal(row.actionType.length,12);}
+          console.log('QELLY_ASSET_DOSSIER_DEPTH_CAPTURE '+JSON.stringify({candidate:"1615c03051cc11a36702ce06baa9c6b5df1b3884",runner:process.env.GITHUB_SHA,contexts:10,volumeFailureCases:3,outageFailsClosed:true,writes:0,productionAccepted:false}));
+          NODE
+      - name: Publish private Asset Dossier evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-asset-dossier-depth-focus preview/asset-dossier-boxless-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Dossier evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-asset-dossier-depth-focus preview/asset-dossier-boxless-e2e
+      - name: Independently verify report and images
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/asset-dossier-boxless-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,10);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,10);assert.equal(r.volumeFailureCases.length,3);assert.equal(r.outageFailsClosed,true);for(const row of r.results){assert.equal(row.nonReadRequests,0);assert.equal(row.layout.overflow,false);assert.equal(row.actionType.length,12);assert.equal(row.surfaces.every(x=>x.borders.every(v=>v==='0px')&&x.shadow==='none'&&x.radius==='0px'),true);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.ok(pngs.length>=11);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_ASSET_DOSSIER_DEPTH_READBACK '+JSON.stringify({candidate:"1615c03051cc11a36702ce06baa9c6b5df1b3884",runner:process.env.GITHUB_SHA,contexts:10,images:pngs.length,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE

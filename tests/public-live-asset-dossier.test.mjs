@@ -124,5 +124,13 @@ test('Asset Dossier UI consumes the live contract and owns a consumer-friendly u
   assert.match(asset,/Evidence &amp; freshness/);
   assert.match(asset,/24h range risk/);
   assert.match(asset,/market price history/);
+  assert.match(asset,/\/api\/v1\/discovery\/asset-intelligence\?asset=/);
+  assert.match(asset,/data-asset-context-state="loading"/);
+  assert.match(asset,/Evidence timeline/);
+  assert.match(asset,/data-action="asset-market"/);
+  assert.match(asset,/>QELLY Chat</);
+  assert.match(asset,/selected\.id!==data\.canonicalId/);
+  assert.match(asset,/No matching governed identity context is available/);
+  assert.doesNotMatch(asset,/fixture event|synthetic related|guaranteed/i);
   assert.doesNotMatch(asset,/\/USDT price history|rights-authorized|Provider rights|Entitlement|Inspect JSON/i);
 });
