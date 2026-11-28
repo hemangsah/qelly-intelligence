@@ -1,0 +1,63 @@
+name: UIUX production baseline readback v2
+on:
+  push:
+    branches: [codex/uiux-production-baseline-readback-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OLD_RUN_ID: '46112106295'
+      OLD_SOURCE_SHA: ea57b5c04492eaa36895dc08e57bb49e545c4cae
+      PROD_SHA: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+      OLD_TAG: ui-evidence-run-46112106295-attempt-1-ea57b5c04492-uiux-baseline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Read back the four already-published baseline archives
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
+          import {execFileSync} from 'node:child_process';
+          import {join} from 'node:path';
+          const repo='hemangsah/qelly-intelligence',base='https://api.github.com/repos/'+repo;
+          const headers={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const get=async path=>{const r=await fetch(base+path,{headers,redirect:'manual',signal:AbortSignal.timeout(60000)});assert.equal(r.status,200,path);return r.json();};
+          const rel=await get('/releases/tags/'+encodeURIComponent(process.env.OLD_TAG));
+          assert.equal(rel.tag_name,process.env.OLD_TAG);assert.equal(rel.target_commitish,process.env.OLD_SOURCE_SHA);assert.equal(rel.prerelease,true);assert.equal(rel.draft,false);
+          const assets=await get('/releases/'+rel.id+'/assets?per_page=100');
+          const expected=["qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip"].sort(),selected=assets.filter(a=>expected.includes(a.name)).sort((a,b)=>a.name.localeCompare(b.name));
+          assert.deepEqual(selected.map(a=>a.name),expected);assert.equal(new Set(selected.map(a=>a.name)).size,4);
+          const combos=new Set(),artifactHashes=[],archiveRows=[];
+          const wanted=['QELLY_UIUX_ROUTE_AUDIT.csv','QELLY_UIUX_DEFECT_REGISTER.json','QELLY_UIUX_STYLE_OWNERSHIP.json','QELLY_UIUX_PERFORMANCE_BASELINE.json','QELLY_UIUX_THEME_MATRIX.json','QELLY_UIUX_VERSION_LABEL_AUDIT.json','QELLY_UIUX_FIRST_PAINT_AUDIT.json','QELLY_UIUX_BLOCKED_REQUESTS.json'];
+          await mkdir(process.env.RUNNER_TEMP+'/baseline-readback',{recursive:true});
+          for(const asset of selected){
+            assert.equal(asset.state,'uploaded');assert.equal(asset.content_type,'application/zip');assert.match(asset.digest,/^sha256:[a-f0-9]{64}$/);
+            const api=await fetch(base+'/releases/assets/'+asset.id,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});
+            let response=api;if(api.status!==200){assert.equal(api.status,302);const loc=new URL(api.headers.get('location'));assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(loc.hostname));response=await fetch(loc,{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(response.status,200);}
+            const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.length,asset.size);assert.equal('sha256:'+createHash('sha256').update(bytes).digest('hex'),asset.digest);
+            const anonymous=await fetch(base+'/releases/assets/'+asset.id,{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});await anonymous.body?.cancel();assert.equal(anonymous.status,404);
+            const dir=join(process.env.RUNNER_TEMP,'baseline-readback',asset.name.slice(0,-4)),zip=dir+'.zip';await writeFile(zip,bytes);await mkdir(dir,{recursive:true});execFileSync('unzip',['-q',zip,'-d',dir]);
+            const receipt=JSON.parse(await readFile(join(dir,'receipt.json'),'utf8'));
+            assert.equal(receipt.sourceSha,process.env.PROD_SHA);assert.equal(receipt.routeCount,72);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.productionAcceptance,false);assert.ok(['dark','light'].includes(receipt.appearance));assert.ok([390,1440].includes(receipt.width));
+            const combo=receipt.appearance+'/'+receipt.width;assert.ok(!combos.has(combo));combos.add(combo);
+            const manifest=JSON.parse(await readFile(join(dir,'.qelly-evidence-manifest.json'),'utf8'));assert.equal(manifest.source,process.env.OLD_SOURCE_SHA);assert.equal(manifest.run,Number(process.env.OLD_RUN_ID));assert.equal(manifest.attempt,1);assert.equal(manifest.group,'uiux-baseline');assert.equal(manifest.productionAccepted,false);
+            for(const name of wanted){const b=await readFile(join(dir,name));assert.ok(b.length>10,name);artifactHashes.push({combo,name,sha256:createHash('sha256').update(b).digest('hex')});}
+            archiveRows.push({name:asset.name,assetId:asset.id,bytes:asset.size,sha256:asset.digest.slice(7),combo});
+          }
+          assert.deepEqual([...combos].sort(),['dark/1440','dark/390','light/1440','light/390']);assert.equal(artifactHashes.length,32);
+          console.log('QELLY_UIUX_BASELINE_OLD_RUN_READBACK '+JSON.stringify({oldRun:Number(process.env.OLD_RUN_ID),oldSource:process.env.OLD_SOURCE_SHA,production:process.env.PROD_SHA,contexts:[...combos].sort(),routeLoadObservations:576,auditArtifacts:32,archives:archiveRows,independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
