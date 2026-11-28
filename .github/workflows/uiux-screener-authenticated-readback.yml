@@ -1,0 +1,35 @@
+name: Screener authenticated evidence readback
+on:
+  push:
+    branches: [codex/uiux-screener-authenticated-readback-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify exact Screener release asset bytes read-only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{writeFile,readFile,mkdir,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+          const repo='hemangsah/qelly-intelligence',releaseId=461467340,assetId=804122085,source='8ba7d13ed22200ff64e1525929dc83a8d1f1289d',candidate='70e75e8ea84b61bf13f0bdddcca6be2e4ef900b5',expectedSha='0eabf38cdbe779f47aa9a78ab8017b616acde8ac4f96568f0f3eee8dfabb246d';
+          const headers={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'};
+          const relRes=await fetch('https://api.github.com/repos/'+repo+'/releases/'+releaseId,{headers,signal:AbortSignal.timeout(10000)});assert.equal(relRes.status,200);const release=await relRes.json();
+          assert.equal(release.id,releaseId);assert.equal(release.target_commitish,source);assert.equal(release.tag_name,'ui-evidence-run-46134077425-attempt-1-8ba7d13ed222-screener-analytical-table');assert.equal(release.assets.length,1);
+          const asset=release.assets[0];assert.equal(asset.id,assetId);assert.equal(asset.name,'qelly-screener-analytical-table-focus.zip');assert.equal(asset.state,'uploaded');assert.equal(asset.digest,'sha256:'+expectedSha);
+          const bin=await fetch('https://api.github.com/repos/'+repo+'/releases/assets/'+assetId,{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/octet-stream'},redirect:'follow',signal:AbortSignal.timeout(60000)});assert.equal(bin.status,200);const bytes=Buffer.from(await bin.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),expectedSha);assert.equal(bytes.length,2967619);
+          await mkdir('/tmp/screener-readback',{recursive:true});await writeFile('/tmp/screener.zip',bytes);execFileSync('unzip',['-q','/tmp/screener.zip','-d','/tmp/screener-readback']);
+          const names=execFileSync('find',['/tmp/screener-readback','-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);const reportPath=names.find(x=>x.endsWith('/report.json'));assert.ok(reportPath);const reportBytes=await readFile(reportPath),report=JSON.parse(reportBytes);
+          assert.equal(report.status,'passed');assert.equal(report.results.length,4);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,4);
+          for(const x of report.results){assert.equal(x.writes,0);assert.equal(x.traceRows,3);assert.equal(x.analyticalTable,true);assert.equal(x.noConnectedUniverse,true);assert.equal(x.layout.overflow,false);}
+          const pngs=names.filter(x=>x.endsWith('.png'));assert.equal(pngs.length,4);for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          const anon=await fetch('https://api.github.com/repos/'+repo+'/releases/assets/'+assetId,{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(10000)});await anon.body?.cancel?.();
+          console.log('QELLY_SCREENER_AUTHENTICATED_READBACK '+JSON.stringify({source,candidate,releaseId,assetId,archiveSha256:expectedSha,reportSha256:createHash('sha256').update(reportBytes).digest('hex'),contexts:4,images:4,authenticatedBytesVerified:true,independentReadOnlyJob:true,anonymousStatus:anon.status,strict404PrivacyContractSatisfied:anon.status===404,productionAccepted:false}));
+          NODE
