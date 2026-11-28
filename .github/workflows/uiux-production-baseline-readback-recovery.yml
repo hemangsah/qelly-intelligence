@@ -1,0 +1,61 @@
+name: UIUX production baseline independent readback recovery
+on:
+  push:
+    branches: [codex/uiux-production-baseline-readback-recovery-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Independently download and verify the four exact old-run archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_EVIDENCE_ROOT: ${{ runner.temp }}/uiux-baseline-recovery
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {mkdir,readFile,writeFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          import {join} from 'node:path';
+          import {extractArchivePython} from './scripts/qelly-private-evidence-transport.mjs';
+          const repo='hemangsah/qelly-intelligence',base='https://api.github.com/repos/'+repo,token=process.env.GH_TOKEN,root=process.env.RUNNER_EVIDENCE_ROOT;
+          const source="ea57b5c04492eaa36895dc08e57bb49e545c4cae",production="2f43f258e425dc18135332429f3f5bcff3af6bf2",run=46112106295,attempt=1,group='uiux-baseline',tag="ui-evidence-run-46112106295-attempt-1-ea57b5c04492-uiux-baseline",releaseId=461331354;
+          const expected=[{"id":803400849,"name":"qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2","size":59744032,"digest":"d4d6c2a551d738a0c5d8dee7ef6c5df63480833ed529fbdb5e7164bc8d45b99b"},{"id":803405727,"name":"qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2","size":34963131,"digest":"95abd8bad63dbb277e48995b1f385ccecb5bc965f7b3174eab8cad85ea5f83d2"},{"id":803412523,"name":"qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2","size":174091717,"digest":"f63380df8d41d61d4064aacc96af42f4eee4ab9fd820fc7967f38cbc14bbf770"},{"id":803400548,"name":"qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2","size":74164785,"digest":"26ad2cec1521462e538cd82dcacf71d1c1f7e7ab7290cb621af5f33c08b62def"}];
+          const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const api=async path=>{const response=await fetch(base+path,{headers,redirect:'error',signal:AbortSignal.timeout(60000)});assert.equal(response.status,200,path);return response.json();};
+          const release=await api('/releases/tags/'+encodeURIComponent(tag));assert.equal(release.id,releaseId);assert.equal(release.tag_name,tag);assert.equal(release.target_commitish,source);assert.equal(release.draft,false);assert.equal(release.prerelease,true);
+          const listed=await api('/releases/'+releaseId+'/assets?per_page=100');assert.equal(listed.length,4);assert.deepEqual(listed.map(x=>x.id).sort((a,b)=>a-b),expected.map(x=>x.id).sort((a,b)=>a-b));
+          await mkdir(root,{recursive:true});
+          const artifactNames=['QELLY_UIUX_ROUTE_AUDIT.csv','QELLY_UIUX_DEFECT_REGISTER.json','QELLY_UIUX_STYLE_OWNERSHIP.json','QELLY_UIUX_PERFORMANCE_BASELINE.json','QELLY_UIUX_THEME_MATRIX.json','QELLY_UIUX_VERSION_LABEL_AUDIT.json','QELLY_UIUX_FIRST_PAINT_AUDIT.json','QELLY_UIUX_BLOCKED_REQUESTS.json'];
+          const contexts=[],artifacts=[];
+          for(const asset of expected){
+            const meta=listed.find(x=>x.id===asset.id);assert.ok(meta);assert.equal(meta.name,asset.name+'.zip');assert.equal(meta.state,'uploaded');assert.equal(meta.content_type,'application/zip');assert.equal(meta.size,asset.size);assert.equal(meta.digest,'sha256:'+asset.digest);
+            const anonymous=await fetch(base+'/releases/assets/'+asset.id,{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(30000)});await anonymous.body?.cancel();assert.equal(anonymous.status,404);
+            const response=await fetch(base+'/releases/assets/'+asset.id,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});
+            assert.equal(response.status,302);const location=response.headers.get('location');const u=new URL(location);assert.equal(u.protocol,'https:');assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname));assert.equal(u.username,'');assert.equal(u.password,'');
+            const payload=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(payload.status,200);const bytes=Buffer.from(await payload.arrayBuffer());assert.equal(bytes.length,asset.size);assert.equal(createHash('sha256').update(bytes).digest('hex'),asset.digest);
+            const zip=join(root,asset.id+'.zip'),dest=join(root,asset.name);await writeFile(zip,bytes);
+            const expectedManifest={schema:'qelly.private-evidence-bundle/2.0',repository:repo,source,run,attempt,group,name:asset.name,productionAccepted:false};
+            const unpack=JSON.parse(execFileSync('python3',['-c',extractArchivePython,zip,dest,JSON.stringify(expectedManifest)],{encoding:'utf8',maxBuffer:1000000}));
+            const receipt=JSON.parse(await readFile(join(dest,'receipt.json'),'utf8'));assert.equal(receipt.sourceSha,production);assert.equal(receipt.routeCount,72);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.productionAcceptance,false);assert.ok(['dark','light'].includes(receipt.appearance));assert.ok([390,1440].includes(receipt.width));
+            const key=receipt.appearance+'/'+receipt.width;assert.ok(!contexts.includes(key));contexts.push(key);
+            for(const name of artifactNames){const b=await readFile(join(dest,name));assert.ok(b.length>10);artifacts.push({context:key,name,sha256:createHash('sha256').update(b).digest('hex')});}
+            console.log('QELLY_UIUX_BASELINE_RECOVERY_ARCHIVE '+JSON.stringify({id:asset.id,name:asset.name,bytes:asset.size,zipSha256:asset.digest,manifestSha256:unpack.manifestSha256,context:key}));
+          }
+          assert.deepEqual(contexts.sort(),['dark/1440','dark/390','light/1440','light/390']);assert.equal(artifacts.length,32);
+          console.log('QELLY_UIUX_BASELINE_RECOVERY_READBACK '+JSON.stringify({captureSource:source,captureRun:run,captureAttempt:attempt,production,contexts,routeLoadObservations:576,auditArtifacts:32,protectedWrites:0,independentReadOnlyJob:true,recapture:false,productionAccepted:false}));
+          NODE
