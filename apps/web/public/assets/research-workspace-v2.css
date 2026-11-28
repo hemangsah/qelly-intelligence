@@ -113,3 +113,7 @@ html[data-qelly-research="v2"] .q-research-v2-dialog footer p{max-width:520px;ma
  html[data-qelly-research="v2"] .q-research-v2-dialog header,html[data-qelly-research="v2"] .q-research-v2-dialog footer{align-items:stretch;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){html[data-qelly-research="v2"] #main .q-research-v2-page *{scroll-behavior:auto!important}}
+
+/* UP research convergence: ordinary research surfaces are borderless; controls/dialogs keep functional boundaries. */
+html[data-qelly-research="v2"] #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-evidence dl div,.q-research-v2-no-evidence,.q-research-v2-inspector>section,.q-research-v2-check,.q-research-v2-source-grid article,.q-research-v2-empty,.q-research-v2-empty li){border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-head{border-bottom:0!important}

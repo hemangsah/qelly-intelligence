@@ -11,3 +11,6 @@
 @media(prefers-reduced-motion:reduce){.q-ar-page *{scroll-behavior:auto!important;transition:none!important}.q-ar-page button:hover{transform:none}}
 
 .q-ar-page button{min-height:44px}.q-ar-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* UP workspace convergence: ordinary Alert surfaces stay structured without card chrome. */
+.q-ar-page :where(.q-ar-hero,.q-ar-hero>aside,.q-ar-boundary,.q-ar-snapshot article,.q-ar-workbench,.q-ar-gates,.q-ar-anatomy,.q-ar-protocol,.q-ar-handoffs,.q-ar-form-group,.q-ar-result,.q-ar-receipt dl div,.q-ar-trace,.q-ar-protocol article,.q-ar-footer,.q-ar-error){border:0!important;border-radius:0!important;box-shadow:none!important}
