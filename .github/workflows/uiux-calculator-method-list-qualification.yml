@@ -1,0 +1,83 @@
+name: Calculator method-list UI qualification
+on:
+  push:
+    branches: [codex/uiux-calculator-method-list-qualification-transport-v10-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: calculator-method-list
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact two-file calculator presentation candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/qelly-wave-cq-calculator-experience.css","blob":"2422e258097f561d309b3e80eed3ba18bb30eee3"},{"path":"scripts/qelly-calculator-discovery-editorial-e2e.mjs","blob":"0cd3a8f18b8fe97f8d254af521c7ee781e994752"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_CALCULATOR_METHOD_LIST_SOURCE '+JSON.stringify({candidate:"1735fd98f31037d994be138047fc3f49717a0d08",runner:process.env.GITHUB_SHA,matchedFiles:2,formulaDefinitionsModified:false,numericalEngineChanged:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run eight-context calculator discovery contract
+        run: node scripts/qelly-calculator-discovery-editorial-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/calculator-discovery-editorial-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.formulaDefinitionsModified,false);
+          for(const x of r.results){assert.equal(x.protectedWrites,0);assert.equal(x.overflow,false);assert.equal(x.lazyCataloguePreserved,true);assert.equal(x.searchEmptyResetPreserved,true);assert.equal(x.categoryParity,true);assert.equal(x.allCatalogueLinksPreserved,true);assert.equal(x.detailMethodIdentityPreserved,true);assert.equal(x.ordinaryBordersRemoved,true);assert.equal(x.ordinaryShadowsRemoved,true);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          console.log('QELLY_CALCULATOR_METHOD_LIST_CAPTURE '+JSON.stringify({candidate:"1735fd98f31037d994be138047fc3f49717a0d08",runner:process.env.GITHUB_SHA,contexts:8,writes:0,formulaDefinitionsModified:false,productionAccepted:false}));
+          NODE
+      - name: Publish private calculator evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-calculator-method-list-focus preview/calculator-discovery-editorial-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private calculator evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-calculator-method-list-focus preview/calculator-discovery-editorial-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/calculator-discovery-editorial-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.formulaDefinitionsModified,false);for(const x of r.results){assert.equal(x.protectedWrites,0);assert.equal(x.overflow,false);assert.equal(x.categoryParity,true);assert.equal(x.allCatalogueLinksPreserved,true);}const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}console.log('QELLY_CALCULATOR_METHOD_LIST_READBACK '+JSON.stringify({candidate:"1735fd98f31037d994be138047fc3f49717a0d08",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
