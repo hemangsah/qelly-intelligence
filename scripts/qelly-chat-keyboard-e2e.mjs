@@ -183,21 +183,24 @@ try{
     const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});
     await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
     const page=await context.newPage(),pageErrors=[],fixturePreferenceWriteRequests=[],fixturePreferencePromises=[];
-    const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/user/layout-preferences';
+    const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/preferences/layout';
+    const isPreferenceFixture=url=>url.href===fixtureOrigin+preferencePath;
+    assert.equal(isPreferenceFixture(new URL(fixtureOrigin+preferencePath)),true);
+    for(const rejected of [fixtureOrigin+preferencePath+'?x=1',fixtureOrigin+preferencePath+'/extra',fixtureOrigin+'/api/v1/user/layout-preferences','https://terminal.qellyintelligence.com'+preferencePath,'http://127.0.0.1:'+((server.port%65535)+1)+preferencePath])assert.equal(isPreferenceFixture(new URL(rejected)),false,rejected);
     let protectedWrites=0,fixturePreferenceWrites=0,appearanceControlInitiallyDisabled=null,appearanceFallbackClicked=false,readiness=null,stage='navigate';
     page.on('pageerror',error=>pageErrors.push(error.message));
     await context.route('**/*',async request=>{
       const url=new URL(request.request().url()),method=request.request().method();
-      const preferenceFixture=url.origin===fixtureOrigin&&url.pathname===preferencePath&&!url.search&&!url.hash&&!url.username&&!url.password;
+      const preferenceFixture=isPreferenceFixture(url);
       if(!['GET','HEAD'].includes(method)){
-        if(!preferenceFixture||!['POST','PUT','PATCH'].includes(method)){protectedWrites++;return request.abort('blockedbyclient');}
+        if(!preferenceFixture||method!=='PUT'){protectedWrites++;return request.abort('blockedbyclient');}
         fixturePreferenceWrites++;
         const record={method,origin:url.origin,path:url.pathname,transport:'isolated-loopback-fixture',responseStatus:null};fixturePreferenceWriteRequests.push(record);
-        const pending=(async()=>{const response=await request.fetch({maxRedirects:0});record.responseStatus=response.status();assert.equal(new URL(response.url()).origin,fixtureOrigin);assert.ok(record.responseStatus<300||record.responseStatus>=400,'Isolated preference writes must not redirect');return request.fulfill({response});})();
+        const pending=(async()=>{const response=await request.fetch({maxRedirects:0});record.responseStatus=response.status();assert.equal(response.url(),fixtureOrigin+preferencePath);assert.ok(record.responseStatus<300||record.responseStatus>=400,'Isolated preference writes must not redirect');return request.fulfill({response});})();
         fixturePreferencePromises.push(pending);return pending;
       }
       if(method==='GET'&&preferenceFixture){
-        const response=await request.fetch({maxRedirects:0});assert.equal(new URL(response.url()).origin,fixtureOrigin);assert.ok(response.status()<300||response.status()>=400,'Isolated preference reads must not redirect');const preferences=await response.json();return request.fulfill({response,json:{...preferences,appearance}});
+        const response=await request.fetch({maxRedirects:0});assert.equal(response.url(),fixtureOrigin+preferencePath);assert.ok(response.status()<300||response.status()>=400,'Isolated preference reads must not redirect');const preferences=await response.json();return request.fulfill({response,json:{...preferences,appearance}});
       }
       return request.continue();
     });
