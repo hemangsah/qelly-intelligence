@@ -1,7 +1,7 @@
 name: UIUX performance lifecycle qualification
 on:
   push:
-    branches: [codex/uiux-performance-lifecycle-qualification-nov29]
+    branches: [codex/uiux-performance-lifecycle-qualification-v2-nov29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,6 +40,8 @@ jobs:
         run: node --test tests/qelly-uiux-performance-lifecycle-hardening.test.mjs tests/qelly-v53-reduced-motion-reveal.test.mjs tests/qelly-next-frontier-wave-za-performance-route-hardening.test.mjs tests/qelly-major-wave-ch-performance-cache-concurrency.test.mjs
       - run: npm run build:frontend
       - name: Verify shell observer and pointer interaction regression contracts
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/qelly-shell-observer-e2e.mjs
           node scripts/qelly-header-pointer-e2e.mjs
