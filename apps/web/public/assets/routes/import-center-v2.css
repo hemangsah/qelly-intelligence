@@ -1,0 +1,31 @@
+/* Import Center v2 — text-staging workflow with explicit validation/provenance. */
+.q-import-page{display:grid;gap:26px}
+.q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-validation){border:0!important;border-radius:0!important;box-shadow:none!important}
+.q-import-page .q-import-summary{display:flex!important;gap:0;overflow-x:auto;padding:4px 0 12px;background:transparent!important;scrollbar-width:thin}
+.q-import-page .q-import-summary>.q-kpi{flex:1 0 180px;min-height:0!important;padding:10px 18px 10px 0!important;background:transparent!important}
+.q-import-page .q-import-summary>.q-kpi+.q-kpi{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+.q-import-page .q-import-summary .q-kpi-value{font-size:clamp(19px,1.8vw,26px)!important}
+.q-import-page .q-panel{background:transparent!important}
+.q-import-page .q-panel-head,.q-import-page .q-panel-body{padding-left:0!important;padding-right:0!important}
+.q-import-page .q-import-source .q-panel-body{display:grid;grid-template-columns:minmax(180px,.32fr) minmax(0,1fr);gap:18px 24px;align-items:start}
+.q-import-page .q-import-source .q-setting:first-child{grid-column:1}
+.q-import-page .q-import-source .q-setting:nth-child(2){grid-column:2;grid-row:1/3}
+.q-import-page .q-import-source #import-preview{grid-column:1/-1}
+.q-import-page .q-import-source :where(select,textarea){width:100%;border:1px solid var(--q-border)!important;border-radius:6px!important;background:var(--q-surface)!important;color:var(--q-text)}
+.q-import-page .q-import-source select{min-height:44px}
+.q-import-page .q-import-source textarea{min-height:230px;padding:14px;font-family:var(--q-font-mono,monospace);font-size:13px;line-height:1.55;resize:vertical}
+.q-import-page .q-import-validation{display:grid;gap:10px;padding:14px 0!important;background:transparent!important}
+.q-import-page .q-import-validation header{display:flex;justify-content:space-between;gap:16px;align-items:start}
+.q-import-page .q-import-validation header div{display:grid;gap:4px}.q-import-page .q-import-validation small,.q-import-page .q-import-validation p{color:var(--q-text-secondary);font-size:12px;line-height:1.55}
+.q-import-page .q-import-validation ol{display:grid;gap:0;margin:0;padding:0;list-style:none}.q-import-page .q-import-validation li{display:grid;grid-template-columns:90px 1fr;gap:12px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)}
+.q-import-page .q-import-batches .q-record-row{padding:12px 0!important;background:transparent!important}.q-import-page .q-import-batches .q-record-row+.q-record-row{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+@media(max-width:760px){.q-import-page .q-import-source .q-panel-body{grid-template-columns:1fr}.q-import-page .q-import-source .q-setting:first-child,.q-import-page .q-import-source .q-setting:nth-child(2),.q-import-page .q-import-source #import-preview{grid-column:1;grid-row:auto}}
+@media(max-width:560px){.q-import-page .q-import-summary{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}.q-import-page .q-import-summary>.q-kpi,.q-import-page .q-import-summary>.q-kpi+.q-kpi{padding:10px 12px 10px 0!important;border-left:0!important}.q-import-page .q-import-summary>.q-kpi:nth-child(even){padding-left:12px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}}
+
+/* Import form boundaries own their geometry after shared production decoration. */
+html body #app #main .q-import-page .q-import-source :where(select,textarea){border:1px solid var(--q-border)!important;border-radius:6px!important;background:var(--q-surface)!important;color:var(--q-text)!important}
+html body #app #main .q-import-page .q-import-source select{min-height:44px!important}
+html body #app #main .q-import-page .q-import-source textarea{min-height:230px!important;padding:14px!important}
+
+/* Import ordinary surfaces own borderless geometry after global motion/card decoration. */
+html body #app #main .q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-validation){border:0!important;border-radius:0!important;box-shadow:none!important}
