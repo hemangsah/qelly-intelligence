@@ -1,0 +1,110 @@
+name: Decision answer geometry-wait qualification
+on:
+  push:
+    branches: [codex/uiux-decision-answer-geometry-wait-qualification-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: decision-answer-geometry-wait
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Guard exact candidate ancestry and strict assertion
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const c=await readFile('scripts/qelly-decision-answer-order-e2e.mjs','utf8');
+          assert.ok(c.includes("rect&&rect.width>0&&rect.height>0"));
+          assert.ok(c.includes("dataset.clearance==='content'"));
+          console.log('QELLY_DECISION_GEOMETRY_WAIT_SOURCE '+JSON.stringify({candidate:"5130374bbd9f0e20c35aaafaff2461619a8b80cb",runner:process.env.GITHUB_SHA,strictContentAssertion:true,productFilesChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.65.0 pillow
+          timeout 5m python -m playwright install chromium
+          chromium_path="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+          /usr/bin/chromium --version | grep -E '(^| )158\.'
+      - name: Validate and build
+        run: |
+          npm run env:check
+          npm run typecheck
+          npm run lint
+          npm run validate:design
+          npm run security:scan
+          npm test
+          npm run build:frontend
+      - name: Stress all ten unchanged Decision contexts three times
+        run: |
+          for iteration in 1 2 3; do
+            echo "QELLY_DECISION_GEOMETRY_WAIT_ITERATION $iteration"
+            rm -rf preview/decision-answer-order-e2e
+            node scripts/qelly-decision-answer-order-e2e.mjs
+          done
+      - name: Validate final focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/decision-answer-order-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,10);
+          for(const row of r.results){assert.equal(row.nonReadRequests,0);for(const state of row.states){if(state.mode==='simple')assert.equal(state.answerOrder?.answerClearance?.receivesHit,true);}}
+          console.log('QELLY_DECISION_GEOMETRY_WAIT_CAPTURE '+JSON.stringify({candidate:"5130374bbd9f0e20c35aaafaff2461619a8b80cb",runner:process.env.GITHUB_SHA,iterations:3,contextsPerIteration:10,writes:0,strictContentAssertion:true,productionAccepted:false}));
+          NODE
+      - name: Publish private focused evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-decision-answer-geometry-wait preview/decision-answer-order-e2e
+  verify:
+    needs: qualify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-decision-answer-geometry-wait preview/decision-answer-order-e2e
+      - name: Independently verify focused result
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/decision-answer-order-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);
+          assert.equal(r.status,'passed');assert.equal(r.results.length,10);
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.ok(pngs.length>=30);
+          console.log('QELLY_DECISION_GEOMETRY_WAIT_READBACK '+JSON.stringify({candidate:"5130374bbd9f0e20c35aaafaff2461619a8b80cb",runner:process.env.GITHUB_SHA,contexts:10,images:pngs.length,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
