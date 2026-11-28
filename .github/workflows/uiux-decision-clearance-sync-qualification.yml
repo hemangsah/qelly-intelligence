@@ -1,7 +1,7 @@
 name: Decision clearance synchronization qualification
 on:
   push:
-    branches: [codex/uiux-decision-clearance-sync-v3-qualification-nov28]
+    branches: [codex/uiux-decision-clearance-sync-v3-qualification-ancestry-nov28a]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
@@ -32,7 +32,10 @@ jobs:
           assert.equal(execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),"d9cbecadeb731b440716ac562f7b65ac1c3be402");
           assert.equal(execFileSync('git',['hash-object',"scripts/qelly-decision-answer-order-e2e.mjs"],{encoding:'utf8'}).trim(),"d4fecca931eb41b948ceed99016042d92e157224");
           assert.equal(execFileSync('git',['hash-object',"apps/web/public/assets/qelly-production-shell.css"],{encoding:'utf8'}).trim(),"ce534100bb66d5a1469c163eb17c1d9b740bc5d3");
-          const diff=execFileSync('git',['diff','--name-only',"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",'HEAD^'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.equal(execFileSync('git',['rev-parse','HEAD^^'],{encoding:'utf8'}).trim(),"97a2f10e9f8d1843ace4400fa60033ffa4fa4828");
+          assert.equal(execFileSync('git',['rev-parse','HEAD^^^'],{encoding:'utf8'}).trim(),"0c0416d8d9126a8d3565293f60a0eef1d45b269e");
+          assert.equal(execFileSync('git',['rev-parse','HEAD^^^^'],{encoding:'utf8'}).trim(),"fbdc09f4896bbeaa2c060c639eb911a12a8140d4");
+          const diff=execFileSync('git',['diff','--name-only','HEAD^^^^','HEAD^'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
           assert.deepEqual(diff,["apps/web/public/assets/qelly-decision-proven-graph.css","apps/web/public/assets/qelly-production-shell.css","scripts/qelly-decision-answer-order-e2e.mjs"]);
           assert.equal(execFileSync('git',['hash-object',"apps/web/public/assets/qelly-decision-proven-graph.css"],{encoding:'utf8'}).trim(),"ea9ad08bc86924c448050cfbd02a04824dc0598a");
           console.log('QELLY_DECISION_SYNC_SOURCE '+JSON.stringify({candidate:"d9cbecadeb731b440716ac562f7b65ac1c3be402",base:"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",runner:process.env.GITHUB_SHA,testOnly:false,buttonGeometryOwnerCorrected:true,clearanceAssertionPreserved:true,productionAccepted:false}));
