@@ -60,6 +60,20 @@ export async function renderAboutQelly(main,{pageHead,stateBanner,escapeHtml,nav
     <section class="q-about-v2-section"><header><p class="q-eyebrow">Built for different analytical jobs</p><h2>One system, role-specific starting points.</h2></header><div class="q-about-v2-audiences">${AUDIENCES.map((item)=>`<article><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.job)}</p><button type="button" data-route-target="${item.route}">Start in ${escapeHtml(item.action)} →</button></article>`).join('')}</div></section>
     <section class="q-about-v2-boundary"><div><p class="q-eyebrow">What Qelly does</p><h2>Preserves the reasoning chain.</h2><ul><li>Separates observations, assumptions and derived analysis.</li><li>Shows source, freshness, confidence and coverage.</li><li>Connects research to a human-controlled decision record.</li><li>Keeps missing or restricted evidence visible.</li></ul></div><div><p class="q-eyebrow">What Qelly will not do</p><h2>Hide uncertainty behind interface theatre.</h2><ul><li>No invented fallback market values.</li><li>No hidden third-party data collection.</li><li>No personalized fiduciary claim.</li><li>No order, custody, transfer or wallet execution.</li></ul></div></section>
     <section class="q-founder-note"><div><p class="q-eyebrow">Founder &amp; product direction</p><h2>Hemang Sah</h2><p>Founder and Product Director, Qelly Intelligence</p></div><blockquote>Qelly should remain fast enough for active analysis, clear enough for long-horizon research, rigorous enough for quantitative work, and explicit enough for institutional verification.</blockquote></section>
+    <section class="q-about-v2-section" aria-labelledby="q-about-contact-heading">
+      <header><h2 id="q-about-contact-heading">Contact Qelly</h2></header>
+      <div>
+        <dl>
+          <dt>Founder</dt>
+          <dd><a href="mailto:hemang@qellyintelligence.com">hemang@qellyintelligence.com</a></dd>
+          <dt>Product and account support</dt>
+          <dd><a href="mailto:support@qellyintelligence.com">support@qellyintelligence.com</a></dd>
+          <dt>General inquiries</dt>
+          <dd><a href="mailto:info@qellyintelligence.com">info@qellyintelligence.com</a></dd>
+        </dl>
+        <p><a href="./support.html">Support and feedback</a></p>
+      </div>
+    </section>
     <section class="q-about-footer-cta"><div><p class="q-eyebrow">Choose the next useful action</p><h2>Ask a question, build the evidence, then decide with a clear record.</h2></div><div class="q-about-v2-actions"><button class="q-button q-button--secondary" data-route-target="news-research">Ask Qelly</button><button class="q-button q-button--primary" data-route-target="decision-provenance">Open Decision Intelligence</button></div></section>
   </section>`;
   main.querySelectorAll('[data-route-target]').forEach((button)=>button.addEventListener('click',()=>navigate(button.dataset.routeTarget)));
