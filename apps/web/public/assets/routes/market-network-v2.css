@@ -399,3 +399,6 @@ html[data-production-system="v8"] body #app #main .q-mn-source dl>div{padding:8p
 @container(max-width:680px){html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important}html[data-production-system="v8"] body #app #main .q-mn-mission{gap:10px}}
 
 html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowrap!important}.q-mn-status small{white-space:normal}
+
+/* UJ mobile shell ownership: the fixed product header already clears #main. */
+html[data-production-system="v8"] body #app #main[data-production-route="live-markets"]{padding-top:0!important;padding-block-start:0!important}
