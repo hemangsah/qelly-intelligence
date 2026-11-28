@@ -113,3 +113,56 @@ html[data-qelly-research="v2"] .q-research-v2-dialog footer p{max-width:520px;ma
  html[data-qelly-research="v2"] .q-research-v2-dialog header,html[data-qelly-research="v2"] .q-research-v2-dialog footer{align-items:stretch;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){html[data-qelly-research="v2"] #main .q-research-v2-page *{scroll-behavior:auto!important}}
+
+/* Research editorial readability: notebook-first presentation, existing persistence and scoring untouched. */
+html[data-qelly-research="v2"] #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-inspector>section,.q-research-v2-check,.q-research-v2-source-grid article){border-radius:0!important;box-shadow:none!important}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis{display:flex;gap:0;background:transparent!important;overflow-x:auto}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis article{flex:1 0 150px;min-height:0;padding:10px 18px 10px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis article+article{padding-left:18px;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis span{font-size:12px}html[data-qelly-research="v2"] #main .q-research-v2-kpis small{font-size:12px}
+html[data-qelly-research="v2"] #main .q-research-v2-command{min-height:0;padding:18px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-score span{font-size:11px}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel{background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-head{padding:16px 0!important;border-bottom:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-head p{font-size:13px;line-height:1.55}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-body{padding:18px 0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-form-grid .q-setting>span{font-size:13px}
+html[data-qelly-research="v2"] #main .q-research-v2-form-grid :where(input:not([type="range"]),select,textarea){font-size:14px!important}
+html[data-qelly-research="v2"] #main .q-research-v2-form-grid :where(input:not([type="range"]),select){min-height:44px!important}
+html[data-qelly-research="v2"] #main .q-research-v2-filters button{min-height:44px;font-size:13px;border-radius:0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence-grid{grid-template-columns:1fr;gap:0}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence{padding:18px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence+.q-research-v2-evidence{border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence__head{font-size:12px}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence h3{font-size:18px}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence>p{font-size:14px;line-height:1.65}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence dt,html[data-qelly-research="v2"] #main .q-research-v2-method span,html[data-qelly-research="v2"] #main .q-research-v2-list>span{font-size:11px}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence dd,html[data-qelly-research="v2"] #main .q-research-v2-method,html[data-qelly-research="v2"] #main .q-research-v2-list{font-size:13px}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence dl div{padding:8px 0;border-radius:0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector>section{padding:15px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector>section+section{border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector p,html[data-qelly-research="v2"] #main .q-research-v2-inspector li{font-size:13px;line-height:1.6}
+html[data-qelly-research="v2"] #main .q-research-v2-check{padding:9px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-check strong{font-size:13px}html[data-qelly-research="v2"] #main .q-research-v2-check small{font-size:11px}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector button[data-focus-evidence]{border-radius:0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector button[data-focus-evidence] strong{font-size:13px}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector button[data-focus-evidence] span,html[data-qelly-research="v2"] #main .q-research-v2-inspector button[data-focus-evidence] small{font-size:11px}
+html[data-qelly-research="v2"] #main .q-research-v2-source-grid{grid-template-columns:1fr;gap:0}
+html[data-qelly-research="v2"] #main .q-research-v2-source-grid article{grid-template-columns:auto minmax(140px,.45fr) minmax(240px,1fr) minmax(260px,1.2fr) auto;align-items:center;gap:14px;padding:13px 0;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-source-grid p{font-size:13px}html[data-qelly-research="v2"] #main .q-research-v2-source-grid small{min-height:0;font-size:12px}
+html[data-qelly-research="v2"] #main .q-research-v2-source-grid .q-button,html[data-qelly-research="v2"] #main .q-research-v2-command .q-button{min-height:44px}
+@media(max-width:720px){html[data-qelly-research="v2"] #main .q-research-v2-source-grid article{grid-template-columns:1fr;gap:6px}html[data-qelly-research="v2"] #main .q-research-v2-kpis{display:grid;grid-template-columns:1fr 1fr;overflow:visible}html[data-qelly-research="v2"] #main .q-research-v2-kpis article+article{border-left:0;padding-left:0;border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)}}
+
+/* Research owns readable typography after shared/global production typography. */
+html body #app #main .q-research-v2-page .q-research-v2-evidence>p{font-size:14px!important;line-height:1.65!important}
+html body #app #main .q-research-v2-page .q-research-v2-inspector :where(p,li){font-size:13px!important;line-height:1.6!important}
+html body #app #main .q-research-v2-page .q-research-v2-form-grid .q-setting>span{font-size:13px!important}
+html body #app #main .q-research-v2-page .q-research-v2-filters button{min-height:44px!important;font-size:13px!important;border-radius:0!important}
+html body #app #main .q-research-v2-page .q-research-v2-form-grid :where(input:not([type="range"]),select){min-height:44px!important;font-size:14px!important}
+html body #app #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-inspector>section,.q-research-v2-check,.q-research-v2-source-grid article){border-radius:0!important;box-shadow:none!important}
+
+/* Research keyboard focus remains visible after borderless editorial treatment. */
+html body #app #main .q-research-v2-page :where(button,.q-button,a,input,select,textarea):focus-visible{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
+
+/* Explicit focus ownership for keyboard/programmatic focus. */
+html body #app #main .q-research-v2-page :where(button,.q-button,a,input,select,textarea):focus{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
