@@ -18,3 +18,21 @@
 @media(max-width:430px){.q-nt-hero h1{font-size:40px}.q-nt-snapshot{grid-template-columns:1fr}.q-nt-snapshot article{padding:17px}.q-nt-workbench h2,.q-nt-gates h2,.q-nt-anatomy h2,.q-nt-protocol h2,.q-nt-handoffs h2{font-size:24px}.q-nt-gates>header{flex-direction:column}.q-nt-receipt-grid,.q-nt-protocol ol{grid-template-columns:1fr}.q-nt-trace li{align-items:flex-start;flex-direction:column}.q-nt-trace li strong{text-align:left}}
 
 .q-nt-page button{min-height:44px}.q-nt-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* Workspace Notifications: inbox-first hierarchy without fixture messages. */
+.q-nt-page :where(.q-nt-inbox,.q-nt-inbox-list,.q-nt-inbox-empty,.q-nt-snapshot article){border:0!important;border-radius:0!important;box-shadow:none!important}
+.q-nt-inbox{display:grid;gap:14px;padding:18px 0;background:transparent}
+.q-nt-inbox>header{display:flex;justify-content:space-between;gap:24px;align-items:end;padding:0}
+.q-nt-inbox>header h2{margin:0;font-size:clamp(24px,2.5vw,34px)}
+.q-nt-inbox>header p:not(.q-eyebrow){max-width:74ch;margin:7px 0 0;color:var(--q-muted);line-height:1.55}
+.q-nt-inbox>header>strong{font-size:14px;white-space:nowrap;color:var(--q-muted)}
+.q-nt-inbox-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.q-nt-inbox-empty{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;min-height:82px;padding:15px 0;background:transparent}
+.q-nt-inbox-empty>span{font-size:24px;color:var(--q-muted)}
+.q-nt-inbox-empty strong{font-size:15px}
+.q-nt-inbox-empty p{margin:4px 0 0;color:var(--q-muted);font-size:13px;line-height:1.5}
+.q-nt-inbox-empty button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:transparent;color:var(--q-accent-strong);font-weight:750}
+.q-nt-snapshot{display:flex!important;gap:24px!important;overflow-x:auto;padding:2px 0 8px}
+.q-nt-snapshot article{flex:1 0 170px;min-height:0!important;padding:10px 0!important;background:transparent!important}
+.q-nt-snapshot strong{font-size:22px!important}
+@media(max-width:620px){.q-nt-inbox>header{align-items:flex-start;flex-direction:column}.q-nt-inbox-empty{grid-template-columns:auto minmax(0,1fr)}.q-nt-inbox-empty button{grid-column:2;justify-self:start;padding-left:0}}
