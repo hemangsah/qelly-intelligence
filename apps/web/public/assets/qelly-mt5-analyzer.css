@@ -48,3 +48,9 @@ html[data-product-surface="production"] body #app #main .q-mt5-route-controls bu
 html[data-product-surface="production"] body #app #main .q-mt5-route-links a{display:inline-flex;align-items:center;min-height:44px}
 html[data-product-surface="production"] body #app #main .q-mt5-route :is(button,input,a):focus-visible{outline:2px solid var(--q-focus);outline-offset:4px}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-mt5-route{gap:28px}html[data-product-surface="production"] body #app #main .q-mt5-route-hero{gap:24px}}
+
+/* UO editorial readability floor: route intro remains >=16px after global premium cascade. */
+html[data-product-surface="production"] body #app #main .q-mt5-route .q-mt5-route-hero>div>p:not(.q-mt5-eyebrow){font-size:16px!important;line-height:1.65!important}
+
+/* UO component ownership: the route stylesheet itself enforces editorial readability in every evidence/runtime shell. */
+.q-mt5-route .q-mt5-route-hero>div>p:not(.q-mt5-eyebrow){font-size:16px!important;line-height:1.65!important}
