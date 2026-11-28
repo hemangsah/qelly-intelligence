@@ -1,0 +1,97 @@
+name: UIUX performance lifecycle qualification
+on:
+  push:
+    branches: [codex/uiux-performance-lifecycle-qualification-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: performance-lifecycle
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact performance candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';const expected=[{"path":"apps/web/public/assets/qelly-sovereign-motion.js","blob":"05267bafc5e67f66016ae873258934b34a8cee99"},{"path":"apps/web/public/assets/runtime-performance-observer.mjs","blob":"f4a1d540a4d3ff72522ec9781c28f57c957b651c"},{"path":"tests/qelly-uiux-performance-lifecycle-hardening.test.mjs","blob":"995d12f81d6c7fbf0a68c2afb9a239029a4ce35c"},{"path":"scripts/qelly-motion-lifecycle-performance-e2e.mjs","blob":"7922a5f2b5008f1c53261739cceca48cb1009557"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);console.log('QELLY_PERFORMANCE_LIFECYCLE_SOURCE '+JSON.stringify({candidate:'0d981eca40fa312003ff48077c04c7e2d7a039c1',runner:process.env.GITHUB_SHA,matchedFiles:4,numericalLogicChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Run lifecycle and existing performance contracts
+        run: node --test tests/qelly-uiux-performance-lifecycle-hardening.test.mjs tests/qelly-v53-reduced-motion-reveal.test.mjs tests/qelly-next-frontier-wave-za-performance-route-hardening.test.mjs tests/qelly-major-wave-ch-performance-cache-concurrency.test.mjs
+      - run: npm run build:frontend
+      - name: Verify shell observer and pointer interaction regression contracts
+        run: |
+          node scripts/qelly-shell-observer-e2e.mjs
+          node scripts/qelly-header-pointer-e2e.mjs
+      - name: Prove observer reuse under synthetic DOM churn
+        run: node scripts/qelly-motion-lifecycle-performance-e2e.mjs
+      - name: Measure exact production on critical routes
+        run: |
+          set -euo pipefail
+          git worktree add /tmp/qelly-prod 2f43f258e425dc18135332429f3f5bcff3af6bf2
+          cp scripts/qelly-critical-route-performance-e2e.mjs /tmp/qelly-prod/scripts/
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/qelly-prod/node_modules
+          cd /tmp/qelly-prod
+          npm run build:frontend
+          QELLY_CRITICAL_PERF_OUT="$GITHUB_WORKSPACE/preview/performance-lifecycle-e2e/production" QELLY_PERF_SOURCE=production node scripts/qelly-critical-route-performance-e2e.mjs
+      - name: Measure candidate on identical critical routes
+        run: |
+          QELLY_CRITICAL_PERF_OUT="$GITHUB_WORKSPACE/preview/performance-lifecycle-e2e/candidate" QELLY_PERF_SOURCE=candidate node scripts/qelly-critical-route-performance-e2e.mjs
+          cp preview/motion-lifecycle-performance-e2e/report.json preview/performance-lifecycle-e2e/motion-report.json
+          cp preview/motion-lifecycle-performance-e2e/*.png preview/performance-lifecycle-e2e/
+      - name: Compare before/after and enforce non-regression
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';const root='preview/performance-lifecycle-e2e/',before=JSON.parse(await readFile(root+'production/report.json','utf8')),after=JSON.parse(await readFile(root+'candidate/report.json','utf8')),motion=JSON.parse(await readFile(root+'motion-report.json','utf8'));assert.equal(before.status,'passed');assert.equal(after.status,'passed');assert.equal(before.results.length,16);assert.equal(after.results.length,16);assert.equal(motion.status,'passed');for(const x of motion.results){assert.equal(x.observerReused,true);assert.equal(x.textChurnIgnored,true);}
+          const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor((s.length-1)*p))]},sum=a=>a.reduce((n,x)=>n+x,0),summ=r=>({lcpP50:q(r.filter(x=>x.lcp!==null).map(x=>x.lcp),.5),lcpP95:q(r.filter(x=>x.lcp!==null).map(x=>x.lcp),.95),longTaskP95:q(r.map(x=>x.longTaskMax),.95),longTaskCount:sum(r.map(x=>x.longTaskCount)),taskP95:q(r.map(x=>x.taskDeltaMs),.95),listenersP95:q(r.map(x=>x.listeners),.95),clsMax:Math.max(...r.map(x=>x.cls)),eventMax:Math.max(...r.map(x=>x.eventMax))}),b=summ(before.results),a=summ(after.results);
+          assert.ok(a.lcpP95<=b.lcpP95*1.25+250,'LCP p95 regression '+JSON.stringify({b,a}));assert.ok(a.taskP95<=b.taskP95*1.25+250,'Task p95 regression '+JSON.stringify({b,a}));assert.ok(a.listenersP95<=b.listenersP95+60,'Listener regression '+JSON.stringify({b,a}));assert.ok(a.longTaskCount<=b.longTaskCount+4,'Long-task count regression '+JSON.stringify({b,a}));assert.ok(a.clsMax<=.1);assert.ok(a.eventMax<=200);
+          const comparison={production:b,candidate:a,delta:{lcpP50:a.lcpP50-b.lcpP50,lcpP95:a.lcpP95-b.lcpP95,longTaskP95:a.longTaskP95-b.longTaskP95,longTaskCount:a.longTaskCount-b.longTaskCount,taskP95:a.taskP95-b.taskP95,listenersP95:a.listenersP95-b.listenersP95},routes:['venues','live-markets','market','decision-provenance'],contexts:16,beforeAfterSameRunner:true,boundary:'Synthetic/local cloud-run comparison; not field RUM certification.',productionAccepted:false};await writeFile(root+'comparison.json',JSON.stringify(comparison,null,2));console.log('QELLY_PERFORMANCE_LIFECYCLE_COMPARISON '+JSON.stringify(comparison));
+          NODE
+      - name: Publish private performance evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-performance-lifecycle-focus preview/performance-lifecycle-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private performance evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-performance-lifecycle-focus preview/performance-lifecycle-e2e
+      - name: Independently verify before/after and motion proof
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';const root='preview/performance-lifecycle-e2e/',comparisonBytes=await readFile(root+'comparison.json'),comparison=JSON.parse(comparisonBytes),before=JSON.parse(await readFile(root+'production/report.json','utf8')),after=JSON.parse(await readFile(root+'candidate/report.json','utf8')),motion=JSON.parse(await readFile(root+'motion-report.json','utf8'));assert.equal(comparison.beforeAfterSameRunner,true);assert.equal(before.results.length,16);assert.equal(after.results.length,16);assert.equal(motion.status,'passed');for(const x of motion.results){assert.equal(x.observerReused,true);assert.equal(x.textChurnIgnored,true);}const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,2);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}console.log('QELLY_PERFORMANCE_LIFECYCLE_READBACK '+JSON.stringify({candidate:'0d981eca40fa312003ff48077c04c7e2d7a039c1',runner:process.env.GITHUB_SHA,beforeCases:16,afterCases:16,motionContexts:2,images:2,comparisonSha256:createHash('sha256').update(comparisonBytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
