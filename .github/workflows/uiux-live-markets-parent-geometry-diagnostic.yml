@@ -1,7 +1,7 @@
 name: Live Markets parent geometry diagnostic
 on:
   push:
-    branches: [codex/uiux-live-markets-parent-geometry-diagnostic-nov28]
+    branches: [codex/uiux-live-markets-parent-geometry-diagnostic-v2-nov28]
   workflow_dispatch:
 permissions:
   contents: read
