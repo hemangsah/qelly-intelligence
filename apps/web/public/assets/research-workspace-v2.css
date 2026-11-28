@@ -163,3 +163,6 @@ html body #app #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-
 
 /* Research keyboard focus remains visible after borderless editorial treatment. */
 html body #app #main .q-research-v2-page :where(button,.q-button,a,input,select,textarea):focus-visible{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
+
+/* Explicit focus ownership for keyboard/programmatic focus. */
+html body #app #main .q-research-v2-page :where(button,.q-button,a,input,select,textarea):focus{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
