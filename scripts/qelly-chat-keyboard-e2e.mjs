@@ -182,7 +182,7 @@ try{
   for(const width of [1440,390,320])for(const appearance of ['dark','light']){
     const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});
     await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
-    const page=await context.newPage(),pageErrors=[],fixturePreferenceWriteRequests=[],fixturePreferencePromises=[];
+    const page=await context.newPage(),pageErrors=[],fixturePreferenceWriteRequests=[],fixturePreferencePromises=[],blockedRequestMetadata=[];
     const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/user/layout-preferences';
     let protectedWrites=0,fixturePreferenceWrites=0,appearanceControlInitiallyDisabled=null,appearanceFallbackClicked=false,readiness=null,stage='navigate';
     page.on('pageerror',error=>pageErrors.push(error.message));
@@ -190,7 +190,7 @@ try{
       const url=new URL(request.request().url()),method=request.request().method();
       const preferenceFixture=url.origin===fixtureOrigin&&url.pathname===preferencePath&&!url.search&&!url.hash&&!url.username&&!url.password;
       if(!['GET','HEAD'].includes(method)){
-        if(!preferenceFixture||!['POST','PUT','PATCH'].includes(method)){protectedWrites++;return request.abort('blockedbyclient');}
+        if(!preferenceFixture||!['POST','PUT','PATCH'].includes(method)){protectedWrites++;const metadata={method,origin:url.origin,path:url.pathname,hasQuery:Boolean(url.search),resourceType:request.request().resourceType(),stage,blocked:true};blockedRequestMetadata.push(metadata);console.error('QELLY_SPECIALIST_BLOCKED_REQUEST '+JSON.stringify(metadata));return request.abort('blockedbyclient');}
         fixturePreferenceWrites++;
         const record={method,origin:url.origin,path:url.pathname,transport:'isolated-loopback-fixture',responseStatus:null};fixturePreferenceWriteRequests.push(record);
         const pending=(async()=>{const response=await request.fetch({maxRedirects:0});record.responseStatus=response.status();assert.equal(new URL(response.url()).origin,fixtureOrigin);assert.ok(record.responseStatus<300||record.responseStatus>=400,'Isolated preference writes must not redirect');return request.fulfill({response});})();
@@ -246,7 +246,7 @@ try{
       specialistReceiptResults.push({source:process.env.QELLY_SCREEN_EVIDENCE_SHA,route:'asset-intelligence',width,height:900,appearance,status:'passed',readiness,appearanceControlInitiallyDisabled,appearanceFallbackClicked,protectedWrites,fixturePort:server.port,fixturePreferenceWrites,fixturePreferenceWriteRequests,pageErrors,receipt,ledger,restored,shortcutOpenedWhileHidden:true,screenshot:{file:image,width,height:900,sha256:createHash('sha256').update(png).digest('hex')}});
     }catch(error){
       const attrs=await page.evaluate(()=>{const root=document.documentElement,button=document.querySelector('[data-v8-appearance]'),opening=document.querySelector('.qelly-opening');return{route:location.hash,documentReady:document.readyState,resolvedAppearance:root.dataset.resolvedAppearance??null,appReady:root.dataset.appReady??null,brandReady:root.dataset.brandReady??null,appearanceButton:button?{disabled:button.disabled,ariaLabel:button.getAttribute('aria-label'),title:button.getAttribute('title')}:null,openingHidden:!opening||opening.hidden||getComputedStyle(opening).display==='none'||getComputedStyle(opening).visibility==='hidden'};}).catch(()=>({unavailable:true}));
-      const diagnostic={specialistReceiptCase:'failed',source:process.env.QELLY_SCREEN_EVIDENCE_SHA,width,appearance,stage,error:String(error.message),pageErrors,protectedWrites,fixturePort:server.port,fixturePreferenceWrites,fixturePreferenceWriteRequests,appearanceControlInitiallyDisabled,appearanceFallbackClicked,readiness,attrs};specialistReceiptFailures.push(diagnostic);console.error(JSON.stringify(diagnostic));
+      const diagnostic={specialistReceiptCase:'failed',source:process.env.QELLY_SCREEN_EVIDENCE_SHA,width,appearance,stage,error:String(error.message),pageErrors,protectedWrites,blockedRequestMetadata,fixturePort:server.port,fixturePreferenceWrites,fixturePreferenceWriteRequests,appearanceControlInitiallyDisabled,appearanceFallbackClicked,readiness,attrs};specialistReceiptFailures.push(diagnostic);console.error(JSON.stringify(diagnostic));
       await page.screenshot({path:out+'/asset-receipt-'+width+'-'+appearance+'-failed.png',fullPage:true}).catch(()=>{});throw error;
     }finally{await context.close();}
   }
