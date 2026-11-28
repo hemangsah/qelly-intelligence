@@ -1,0 +1,84 @@
+name: Live Portfolio Analytics UI qualification
+on:
+  push:
+    branches: [codex/uiux-portfolio-analytics-live-qualification-v3-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: portfolio-analytics-live
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact live Portfolio candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/portfolio-analytics-v2.css","blob":"68b49442755beb1b91f823691b2dd9e09515f9ae"},{"path":"apps/web/public/assets/routes/portfolio-analytics.mjs","blob":"b6e64d0f53205de0803be15bac5844770e0b1cf4"},{"path":"scripts/qelly-portfolio-analytics-workspace-e2e.mjs","blob":"6e1002693324e337190dc5f6a154ebf6f37ad787"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_PORTFOLIO_ANALYTICS_LIVE_SOURCE '+JSON.stringify({candidate:"0eb99e9d77fbf1d7951a8cf26ccb314519102d77",runner:process.env.GITHUB_SHA,matchedFiles:3,allocationFabricated:false,valuationFabricated:false,executionChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run existing portfolio truth contracts
+        run: node --test tests/part20-workspace-portfolio.test.mjs tests/qelly-v6-portfolio-truth.test.mjs tests/portfolio-variance-boundary.test.mjs
+      - name: Execute eight-context live Portfolio UI suite
+        run: node scripts/qelly-portfolio-analytics-workspace-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/portfolio-analytics-workspace-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.allocationFabricated,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.positions,2);assert.equal(x.valuationTruth,'UNAVAILABLE');assert.equal(x.allocationFabricated,false);assert.equal(x.stylesheetBeforeContent,true);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          console.log('QELLY_PORTFOLIO_ANALYTICS_LIVE_CAPTURE '+JSON.stringify({candidate:"0eb99e9d77fbf1d7951a8cf26ccb314519102d77",runner:process.env.GITHUB_SHA,contexts:8,images:8,writes:0,allocationFabricated:false,valuationFabricated:false,productionAccepted:false}));
+          NODE
+      - name: Publish private live Portfolio evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-portfolio-analytics-live-focus preview/portfolio-analytics-workspace-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private live Portfolio evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-portfolio-analytics-live-focus preview/portfolio-analytics-workspace-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/portfolio-analytics-workspace-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.allocationFabricated,false);for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.positions,2);assert.equal(x.valuationTruth,'UNAVAILABLE');}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_PORTFOLIO_ANALYTICS_LIVE_READBACK '+JSON.stringify({candidate:"0eb99e9d77fbf1d7951a8cf26ccb314519102d77",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
