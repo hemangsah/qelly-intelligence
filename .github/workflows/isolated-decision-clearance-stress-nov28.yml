@@ -1,0 +1,72 @@
+name: Isolated Decision clearance stress
+on:
+  push:
+    branches: [codex/uiux-decision-clearance-stress-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: fbdc09f4896bbeaa2c060c639eb911a12a8140d4
+  QELLY_EVIDENCE_GROUP: decision-clearance-stress
+  QELLY_REQUIRE_PUBLIC_RUNTIME: 'true'
+  QELLY_PROMPT2C_PUBLIC_BETA: 'true'
+  QELLY_PUBLIC_SITE_URL: https://terminal.qellyintelligence.com
+  QELLY_PUBLIC_SUPABASE_URL: https://ssdgfgqnjlwzkgukzeef.supabase.co
+  QELLY_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_shape_only_012345678901234567890123456789
+  QELLY_DEPLOYMENT_ENVIRONMENT: production
+  QELLY_EVIDENCE_CONTEXT: cloudflare-pages-production
+  QELLY_ENABLE_AUTH: 'true'
+  QELLY_ENABLE_AUTH_EMAIL_DELIVERY: 'true'
+  QELLY_ENABLE_CLOUD_SYNC: 'true'
+  QELLY_ENABLE_LIVE_PROVIDERS: 'true'
+  QELLY_ENABLE_FEEDBACK_WRITES: 'true'
+jobs:
+  stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact source and diagnostic-only delta
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFile}from'node:fs/promises';
+          assert.equal("fbdc09f4896bbeaa2c060c639eb911a12a8140d4","fbdc09f4896bbeaa2c060c639eb911a12a8140d4");
+          const changed=execFileSync('git',['diff','--name-only',"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.deepEqual(changed,[".github/workflows/isolated-decision-clearance-stress-nov28.yml","scripts/qelly-decision-answer-order-e2e.mjs"].sort());
+          const source=await readFile("scripts/qelly-decision-answer-order-e2e.mjs",'utf8');assert.ok(source.includes("dataset.clearance==='content'"));assert.ok(source.includes('QELLY_DECISION_CLEARANCE_STRESS_FAILURE'));
+          console.log('QELLY_DECISION_CLEARANCE_STRESS_SOURCE '+JSON.stringify({productSource:"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",runner:process.env.GITHUB_SHA,diagnosticOnly:true,assertionRelaxed:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact source runtime
+        run: npm run build:frontend
+      - name: Stress all ten Decision contexts five times with original content assertion
+        run: |
+          for iteration in 1 2 3 4 5; do
+            echo "QELLY_DECISION_CLEARANCE_STRESS_ITERATION $iteration"
+            rm -rf preview/decision-answer-order-e2e
+            node scripts/qelly-decision-answer-order-e2e.mjs
+          done
+      - name: Preserve final diagnostic report privately
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: warn
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-decision-clearance-stress preview/decision-answer-order-e2e
