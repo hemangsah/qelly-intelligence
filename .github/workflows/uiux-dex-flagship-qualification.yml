@@ -1,0 +1,87 @@
+name: DEX flagship governed UI qualification
+on:
+  push:
+    branches: [codex/uiux-dex-flagship-qualification-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: dex-flagship
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact three-file DEX candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/dex-discovery.mjs","blob":"8867e83512a72cff24703e3e143a309f907ff40a"},{"path":"apps/web/public/assets/routes/dex-discovery-v2.css","blob":"4d47d04e6e41b2a45901d1098d8a7d52d535f9b7"},{"path":"tests/qelly-dex-discovery-v2.test.mjs","blob":"dd5a9a3a93ef7a71803bdf5ac692fa5a15ebf022"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_DEX_FLAGSHIP_SOURCE '+JSON.stringify({candidate:"e93649a4a77f643d74db75bb6401a6aed7171046",runner:process.env.GITHUB_SHA,matchedFiles:3,productBehaviorChanges:false,newProviders:false,walletExecution:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run DEX source contracts
+        run: node --test tests/qelly-dex-discovery-v2.test.mjs
+      - name: Execute 8-context governed DEX workstation suite
+        env:
+          QELLY_DEX_CONTROL_MATRIX: 'true'
+        run: node scripts/qelly-dex-workstation-e2e.mjs
+      - name: Validate focused candidate report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const report=JSON.parse(await readFile('preview/dex-control-e2e/report.json','utf8'));assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          for(const row of report.results){assert.ok(['dark','light'].includes(row.appearance));assert.ok([1440,768,390,320].includes(row.width));for(const key of ['sourceEvidenceClearance','gateMapClearance','methodologyClearance','summaryEvidenceClearance','summaryTileHitTest','keyboardChatAvailable','disclosureKeyboardPreserved','invalidGateFailsClosed','filters','briefRetained','escapedInput','chatDraftOnly','keyboardSectionFocus','failureState'])assert.equal(row[key],true,key);assert.equal(row.nonReadRequests,0);assert.equal(row.overflow,false);}
+          console.log('QELLY_DEX_FLAGSHIP_CAPTURE '+JSON.stringify({candidate:"e93649a4a77f643d74db75bb6401a6aed7171046",runner:process.env.GITHUB_SHA,contexts:8,writes:0,productionAccepted:false}));
+          NODE
+      - name: Publish private DEX candidate evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-dex-flagship-focus preview/dex-control-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private candidate evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-dex-flagship-focus preview/dex-control-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/dex-control-e2e/',bytes=await readFile(root+'report.json'),report=JSON.parse(bytes);assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          for(const row of report.results){assert.equal(row.nonReadRequests,0);assert.equal(row.overflow,false);assert.equal(row.controls.every(c=>c.height>=44),true);assert.ok(row.controlFocus.outline>=2);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.ok(pngs.length>=32);const hashes=[];for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));hashes.push({file,sha256:createHash('sha256').update(b).digest('hex')});}
+          console.log('QELLY_DEX_FLAGSHIP_READBACK '+JSON.stringify({candidate:"e93649a4a77f643d74db75bb6401a6aed7171046",runner:process.env.GITHUB_SHA,contexts:8,images:hashes.length,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
