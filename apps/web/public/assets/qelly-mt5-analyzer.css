@@ -59,3 +59,6 @@ html[data-product-surface="production"] body #app #main .q-mt5-route :is(button,
 
 #main .q-mt5-route .q-mt5-route-drop:focus-within{outline:3px solid var(--q-focus)!important;outline-offset:4px!important}
 #main .q-mt5-route :is(button,input,a):focus-visible{outline:2px solid var(--q-focus)!important;outline-offset:4px!important}
+
+#main .q-mt5-route .q-mt5-route-drop{position:relative!important;display:grid!important;place-items:center!important;text-align:center!important;gap:10px!important;min-height:170px!important;padding:22px 15px!important;cursor:pointer!important;background:transparent!important}
+#main .q-mt5-route .q-mt5-route-drop input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important}
