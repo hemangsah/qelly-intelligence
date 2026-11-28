@@ -1,0 +1,43 @@
+name: Decision clearance focused v3
+on:
+  push:
+    branches: [codex/uiux-decision-clearance-focused-v3-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Stress only the strict Decision clearance path three times
+        run: |
+          for iteration in 1 2 3; do
+            echo "QELLY_DECISION_CLEARANCE_V3_ITERATION $iteration"
+            rm -rf preview/decision-clearance-focused-e2e
+            node scripts/qelly-decision-clearance-focused-e2e.mjs
+          done
+      - name: Validate final focused pass
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/decision-clearance-focused-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,10);for(const x of r.results){assert.equal(x.clearance,'content');assert.equal(x.overlap,true);assert.equal(x.receivesHit,true);assert.equal(x.opacity,0);assert.equal(x.pointerEvents,'none');assert.equal(x.tabIndex,-1);assert.equal(x.ariaHidden,'true');assert.equal(x.writes,0);}
+          console.log('QELLY_DECISION_CLEARANCE_V3_PASS '+JSON.stringify({candidate:"5130374bbd9f0e20c35aaafaff2461619a8b80cb",runner:process.env.GITHUB_SHA,iterations:3,contextsPerIteration:10,strictContent:true,diagnosticOnly:true,productionAccepted:false}));
+          NODE
