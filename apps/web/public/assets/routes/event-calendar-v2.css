@@ -21,3 +21,6 @@
 .q-ec-market-calendar__placeholder strong{color:var(--q-text,#f7f2f4)}
 .q-ec-market-calendar__stage[data-external-state]>.q-ec-market-calendar__placeholder{display:none}
 @media(max-width:720px){.q-ec-market-calendar>header{align-items:flex-start;flex-direction:column;padding:18px}.q-ec-market-calendar__stage,.q-ec-market-calendar__stage>.qelly-tradingview-widget{min-height:460px}}
+
+/* UM convergence: ordinary event-planning surfaces use borderless, square structured geometry. */
+.q-ec-page :where(.q-ec-hero,.q-ec-hero>aside,.q-ec-boundary,.q-ec-snapshot article,.q-ec-market-calendar,.q-ec-workbench,.q-ec-gates,.q-ec-guide,.q-ec-outcomes,.q-ec-timeline,.q-ec-handoffs,.q-ec-receipt dl div,.q-ec-guide li,.q-ec-outcomes article,.q-ec-timeline article){border:0!important;border-radius:0!important;box-shadow:none!important}
