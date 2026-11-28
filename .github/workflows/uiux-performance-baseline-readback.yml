@@ -1,0 +1,56 @@
+name: Hotspot performance baseline independent readback
+on:
+  push:
+    branches: [codex/uiux-performance-baseline-readback-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Verify and classify previously captured hotspot baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{createHash}from'node:crypto';import{createWriteStream}from'node:fs';import{readFile,mkdir}from'node:fs/promises';import{join}from'node:path';import{execFileSync}from'node:child_process';
+          const repo='hemangsah/qelly-intelligence',base='https://api.github.com/repos/'+repo,token=process.env.GH_TOKEN,temp=process.env.RUNNER_TEMP,assetId=803158627,releaseId=461288785,expectedDigest='sha256:fd619aee2ef05d827c7a0b8390f00f7da3bd3526143a9f14a1af53f6f581d2f3',source='c27fe2bb8bfd87902d02f264a6722a6614d874a8',production='2f43f258e425dc18135332429f3f5bcff3af6bf2';
+          const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const get=async p=>{const r=await fetch(base+p,{headers,signal:AbortSignal.timeout(60000)});assert.equal(r.status,200,p);return r.json();};
+          const release=await get('/releases/'+releaseId);assert.equal(release.tag_name,'ui-evidence-run-46105658648-attempt-1-c27fe2bb8bfd-performance-baseline');assert.equal(release.target_commitish,source);assert.equal(release.prerelease,true);
+          const assets=await get('/releases/'+releaseId+'/assets?per_page=100'),meta=assets.find(x=>x.id===assetId);assert.ok(meta);assert.equal(meta.name,'qelly-hotspot-performance-baseline.zip');assert.equal(meta.digest,expectedDigest);assert.equal(meta.size,16362384);
+          const dir=join(temp,'perf-readback');await mkdir(dir,{recursive:true});const zip=join(dir,'bundle.zip');let response=await fetch(base+'/releases/assets/'+assetId,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});if(response.status!==200){assert.equal(response.status,302);const u=new URL(response.headers.get('location'));assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname));response=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(response.status,200);}const out=createWriteStream(zip,{flags:'wx'}),hash=createHash('sha256');let bytes=0;for await(const chunk of response.body){bytes+=chunk.length;hash.update(chunk);if(!out.write(chunk))await new Promise(res=>out.once('drain',res));}await new Promise((res,rej)=>out.end(e=>e?rej(e):res()));assert.equal(bytes,meta.size);assert.equal('sha256:'+hash.digest('hex'),expectedDigest);
+          const py=String.raw`import sys,zipfile,pathlib,json,hashlib,stat
+          z=zipfile.ZipFile(sys.argv[1]);dest=pathlib.Path(sys.argv[2]);names=[x.filename for x in z.infolist()];assert names.count('.qelly-evidence-manifest.json')==1
+          m=json.loads(z.read('.qelly-evidence-manifest.json'));assert m['source']=='c27fe2bb8bfd87902d02f264a6722a6614d874a8';assert m['run']==46105658648;assert m['attempt']==1;assert m['group']=='performance-baseline';assert m['name']=='qelly-hotspot-performance-baseline';assert m['productionAccepted']==False
+          listed=[x['path'] for x in m['files']];assert set(listed)==set(names)-{'.qelly-evidence-manifest.json'}
+          dest.mkdir(parents=True)
+          for row in m['files']:
+           d=z.read(row['path']);assert len(d)==row['bytes'];assert hashlib.sha256(d).hexdigest()==row['sha256'];p=dest/row['path'];p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(d)
+          print(json.dumps({'files':len(listed),'manifestSha256':hashlib.sha256(z.read('.qelly-evidence-manifest.json')).hexdigest()}))`;
+          const dest=join(dir,'out'),verified=JSON.parse(execFileSync('python3',['-c',py,zip,dest],{encoding:'utf8'}));assert.equal(verified.files,50);
+          const report=JSON.parse(await readFile(join(dest,'report.json'),'utf8')),receipt=JSON.parse(await readFile(join(dest,'receipt.json'),'utf8'));assert.equal(report.source,production);assert.equal(report.results.length,48);assert.equal(receipt.cases,48);assert.equal(receipt.captured,48);assert.equal(receipt.surfaceMatches,48);
+          const writes=report.results.flatMap(row=>row.blockedWrites.map(w=>({...w,route:row.route,appearance:row.appearance,width:row.width,repeat:row.repeat})));assert.equal(writes.length,3);
+          const writeKinds=[...new Set(writes.map(w=>w.method+' '+w.origin+w.path))].sort();
+          const expectedLocal=writes.every(w=>w.method==='PUT'&&w.path==='/api/v1/preferences/layout'&&w.origin==='https://terminal.qellyintelligence.com');assert.equal(expectedLocal,true,'Unexpected protected/business write in baseline: '+JSON.stringify(writes));
+          const metrics=report.results.map(row=>{const o=row.observed?.observations||{};return{route:row.route,appearance:row.appearance,width:row.width,mode:row.mode,lcp:o.lcp,cls:(o.shifts||[]).reduce((n,x)=>n+Number(x.value||0),0),longTasks:(o.tasks||[]).map(x=>x.duration),domNodes:row.observed?.domNodes,resourceCount:row.observed?.resourceCount,resourceBytes:row.observed?.resourceBytes,taskDelta:(row.chromiumAfter?.TaskDuration??0)-(row.chromiumBefore?.TaskDuration??0),scriptDelta:(row.chromiumAfter?.ScriptDuration??0)-(row.chromiumBefore?.ScriptDuration??0)}});
+          const nums=(key)=>metrics.map(x=>x[key]).filter(Number.isFinite),max=a=>a.length?Math.max(...a):null,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+          const long=metrics.flatMap(x=>x.longTasks.map(d=>({route:x.route,width:x.width,appearance:x.appearance,mode:x.mode,duration:d})));
+          const summary={lcpMs:{max:max(nums('lcp')),mean:mean(nums('lcp')),samples:nums('lcp').length},cls:{max:max(nums('cls')),mean:mean(nums('cls'))},longTasks:{count:long.length,over200ms:long.filter(x=>x.duration>200).length,maxMs:max(long.map(x=>x.duration))},domNodes:{max:max(nums('domNodes')),mean:mean(nums('domNodes'))},resourceCount:{max:max(nums('resourceCount')),mean:mean(nums('resourceCount'))},resourceBytes:{max:max(nums('resourceBytes')),mean:mean(nums('resourceBytes'))},taskDurationDelta:{max:max(nums('taskDelta')),mean:mean(nums('taskDelta'))},scriptDurationDelta:{max:max(nums('scriptDelta')),mean:mean(nums('scriptDelta'))}};
+          console.log('QELLY_HOTSPOT_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production,evidenceSource:source,run:46105658648,attempt:1,assetId,bytes,digest:expectedDigest,files:verified.files,manifestSha256:verified.manifestSha256,cases:48,writeKinds,writes,writeClassification:'existing appearance preference persistence only; no protected business-state write observed',summary,boundary:report.boundary,productionAccepted:false}));
+          
+          NODE
