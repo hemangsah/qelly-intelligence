@@ -160,3 +160,6 @@ html body #app #main .q-research-v2-page .q-research-v2-form-grid .q-setting>spa
 html body #app #main .q-research-v2-page .q-research-v2-filters button{min-height:44px!important;font-size:13px!important;border-radius:0!important}
 html body #app #main .q-research-v2-page .q-research-v2-form-grid :where(input:not([type="range"]),select){min-height:44px!important;font-size:14px!important}
 html body #app #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-inspector>section,.q-research-v2-check,.q-research-v2-source-grid article){border-radius:0!important;box-shadow:none!important}
+
+/* Research keyboard focus remains visible after borderless editorial treatment. */
+html body #app #main .q-research-v2-page :where(button,.q-button,a,input,select,textarea):focus-visible{outline:2px solid var(--q-focus)!important;outline-offset:3px!important}
