@@ -1,59 +1,106 @@
-name: UIUX Production Baseline
+name: Decision unavailable-state qualification
 on:
-  pull_request:
-    branches: [release/qelly-global-public-beta]
-    paths:
-      - scripts/qelly-uiux-production-audit.mjs
-      - .github/workflows/uiux-production-baseline.yml
+  push:
+    branches: [codex/uiux-decision-unavailable-qualification-nov28]
   workflow_dispatch:
-    inputs:
-      production_sha:
-        description: Exact production revision to audit
-        required: true
-        type: string
 permissions:
   contents: read
-concurrency:
-  group: qelly-uiux-baseline-${{ github.ref }}
-  cancel-in-progress: false
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: decision-unavailable
+  QELLY_REQUIRE_PUBLIC_RUNTIME: 'true'
+  QELLY_PROMPT2C_PUBLIC_BETA: 'true'
+  QELLY_PUBLIC_SITE_URL: https://terminal.qellyintelligence.com
+  QELLY_PUBLIC_SUPABASE_URL: https://ssdgfgqnjlwzkgukzeef.supabase.co
+  QELLY_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_shape_only_012345678901234567890123456789
+  QELLY_DEPLOYMENT_ENVIRONMENT: production
+  QELLY_EVIDENCE_CONTEXT: cloudflare-pages-production
+  QELLY_ENABLE_AUTH: 'true'
+  QELLY_ENABLE_AUTH_EMAIL_DELIVERY: 'true'
+  QELLY_ENABLE_CLOUD_SYNC: 'true'
+  QELLY_ENABLE_LIVE_PROVIDERS: 'true'
+  QELLY_ENABLE_FEEDBACK_WRITES: 'true'
 jobs:
-  audit-live-routes:
+  capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        appearance: [dark, light]
-        width: [1440, 390]
-    env:
-      QELLY_UIUX_BASE_SHA: ${{ inputs.production_sha || '07979b7a3fab5d890e3255e47616c540531e87ae' }}
-      QELLY_UIUX_APPEARANCE: ${{ matrix.appearance }}
-      QELLY_UIUX_WIDTH: ${{ matrix.width }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '22'
           cache: npm
-      - name: Install locked cloud-only audit dependencies
+      - name: Guard candidate-equivalent product and test owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+          assert.equal(execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),"bb6c81ad3e0f1e283b4b81bff57bacde3e6b9d0b");assert.deepEqual(execFileSync('git',['diff','--name-only','HEAD^','HEAD'],{encoding:'utf8'}).trim().split('\n').sort(),[".github/workflows/uiux-production-baseline.yml","apps/web/public/assets/qelly-decision-proven-graph.css","apps/web/public/assets/routes/decision-proven-graph.mjs","scripts/qelly-decision-editorial-e2e.mjs","tests/qelly-decision-intelligence-hero.test.mjs"]);
+          for(const f of [{"path":"apps/web/public/assets/routes/decision-proven-graph.mjs","blob":"d994280aa4263c4d3d75f9c1c681b17657d6b986"},{"path":"apps/web/public/assets/qelly-decision-proven-graph.css","blob":"f6e25149158e5f552e1e8c056661aa563b9104f7"},{"path":"scripts/qelly-decision-editorial-e2e.mjs","blob":"2fa85dcacd72c517306b44c4faa9f45aa6886d76"},{"path":"tests/qelly-decision-intelligence-hero.test.mjs","blob":"acdd533e5737add30bfc554b685e286234eedf63"}])assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_DECISION_UNAVAILABLE_SOURCE_EQUIVALENCE '+JSON.stringify({candidate:"baf56aeef643ba0b2a24bc41da7542bd919e94d4",runner:process.env.GITHUB_SHA,matchedFiles:4,transportBase:"bb6c81ad3e0f1e283b4b81bff57bacde3e6b9d0b",productionAccepted:false}));
+          NODE
+      - name: Install locked cloud-only dependencies
         run: npm ci --ignore-scripts
-      - name: Install cloud Chromium
-        run: npx --no-install playwright install --with-deps chromium
-      - name: Audit actual production routes without protected writes
-        run: node scripts/qelly-uiux-production-audit.mjs
-      - name: Keep baseline screens and measurements in cloud
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
-          name: qelly-uiux-baseline-${{ env.QELLY_UIUX_BASE_SHA }}-${{ matrix.appearance }}-${{ matrix.width }}
-          path: uiux-audit
-          retention-days: 30
-      - name: Publish compact receipt
+          python-version: '3.12'
+      - name: Install the matched official Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.65.0
+          timeout 5m python -m playwright install chromium
+          chromium_path="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+          /usr/bin/chromium --version | grep -E '(^| )158\.'
+      - name: Build exact cloud-only public frontend
+        run: npm run build:frontend
+      - name: Enforce focused source contract and run all original editorial and new disclosure journeys
+        run: |
+          node --check apps/web/public/assets/routes/decision-proven-graph.mjs
+          node --check scripts/qelly-decision-editorial-e2e.mjs
+          node --test tests/qelly-decision-intelligence-hero.test.mjs
+          node scripts/qelly-decision-editorial-e2e.mjs
+      - name: Preserve source-qualified images and report privately
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-decision-unavailable-focus preview/decision-editorial-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          name: qelly-uiux-baseline-receipt-${{ matrix.appearance }}-${{ matrix.width }}
-          path: uiux-audit/receipt.json
-          retention-days: 30
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Read exact private capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-decision-unavailable-focus preview/decision-editorial-e2e
+      - name: Independently enforce all eight contexts and 40 screenshot dimensions
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';import{createHash}from'node:crypto';import{validateDexTypographyPng}from'./scripts/qelly-dex-typography-png.mjs';
+          const root='preview/decision-editorial-e2e/',bytes=await readFile(root+'report.json'),report=JSON.parse(bytes);assert.equal(report.sourceSha,process.env.GITHUB_SHA);assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          let decoded=0;for(const row of report.results){assert.ok(['dark','light'].includes(row.appearance));assert.ok([1440,768,390,320].includes(row.width));assert.equal(row.resolvedAppearance,row.appearance);assert.equal(row.nonReadRequests,0);for(const field of ['modelActionPreserved','failureFeedbackFirstScreen','failureBeforeHero','failureFocusedAfterScroll','retryRecovered','retailCopyVerified','technicalDetailsCollapsed','technicalTextEscaped','technicalDisclosureKeyboard'])assert.equal(row[field],true,field);assert.ok(row.technicalDisclosureFocus.outline>=2&&row.technicalDisclosureFocus.height>=44);assert.equal(row.states.length,3);assert.deepEqual(row.states.map(x=>x.mode),['simple','advanced','research']);for(const suffix of ['simple','advanced','research','unavailable','unavailable-details']){const png=await readFile(root+row.appearance+'-'+row.width+'-'+suffix+'.png');validateDexTypographyPng(png,{width:row.width,height:900});decoded++;}}
+          assert.equal(decoded,40);console.log('QELLY_DECISION_UNAVAILABLE_READBACK '+JSON.stringify({source:process.env.GITHUB_SHA,candidate:"baf56aeef643ba0b2a24bc41da7542bd919e94d4",contexts:8,decodedImages:decoded,protectedWrites:0,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
