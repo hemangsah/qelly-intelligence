@@ -10,6 +10,12 @@ The public launch surface uses Cloudflare Pages Functions with Supabase Auth/Pos
 
 Live trading, custody, transfers, withdrawals, private-key collection and recovery-phrase collection are intentionally disabled.
 
+## Business registration
+
+Qelly Intelligence operates as a sole proprietorship in Nashik, Maharashtra, India, and is registered under Udyam as a micro enterprise in the services sector.
+
+Registration enquiries: [info@qellyintelligence.com](mailto:info@qellyintelligence.com).
+
 ## Runtime
 
 - Node.js 22 or later
