@@ -1,0 +1,81 @@
+name: UIUX production baseline independent readback
+on:
+  push:
+    branches: [codex/uiux-production-baseline-readback-nov28a]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact four historical private audit bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{mkdir,stat,createReadStream,createWriteStream}from'node:fs';import{promises as fs}from'node:fs';import{pipeline}from'node:stream/promises';import{Readable}from'node:stream';import{createHash}from'node:crypto';import{join}from'node:path';
+          const repo='hemangsah/qelly-intelligence',api='https://api.github.com/repos/'+repo,tag='ui-evidence-run-46112106295-attempt-1-ea57b5c04492-uiux-baseline',source='ea57b5c04492eaa36895dc08e57bb49e545c4cae',expected=[{"id":803400849,"name":"qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":59744032,"digest":"sha256:d4d6c2a551d738a0c5d8dee7ef6c5df63480833ed529fbdb5e7164bc8d45b99b"},{"id":803405727,"name":"qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":34963131,"digest":"sha256:95abd8bad63dbb277e48995b1f385ccecb5bc965f7b3174eab8cad85ea5f83d2"},{"id":803412523,"name":"qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":174091717,"digest":"sha256:f63380df8d41d61d4064aacc96af42f4eee4ab9fd820fc7967f38cbc14bbf770"},{"id":803400548,"name":"qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","size":74164785,"digest":"sha256:26ad2cec1521462e538cd82dcacf71d1c1f7e7ab7290cb621af5f33c08b62def"}],headers={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+          const get=async path=>{const r=await fetch(api+path,{headers,redirect:'error',signal:AbortSignal.timeout(60000)});assert.equal(r.status,200,path);return r.json();};
+          assert.equal((await get('')).private,true);const release=await get('/releases/tags/'+tag);assert.equal(release.id,461331354);assert.equal(release.tag_name,tag);assert.equal(release.target_commitish,source);assert.equal(release.draft,false);assert.equal(release.prerelease,true);
+          const assets=await get('/releases/'+release.id+'/assets?per_page=100');assert.equal(assets.length,4);const out=join(process.env.RUNNER_TEMP,'uiux-audit-readback');await fs.mkdir(out,{recursive:true});
+          for(const e of expected){const rows=assets.filter(a=>a.id===e.id&&a.name===e.name);assert.equal(rows.length,1);const a=rows[0];assert.equal(a.state,'uploaded');assert.equal(a.content_type,'application/zip');assert.equal(a.size,e.size);assert.equal(a.digest,e.digest);
+            let response=await fetch(api+'/releases/assets/'+a.id,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});
+            if(response.status===302){const u=new URL(response.headers.get('location'));assert.equal(u.protocol,'https:');assert.ok(['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(u.hostname));response=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(180000)});}
+            assert.equal(response.status,200);const path=join(out,a.name);await pipeline(Readable.fromWeb(response.body),createWriteStream(path,{flags:'wx'}));const st=await fs.stat(path);assert.equal(st.size,a.size);const h=createHash('sha256');for await(const part of createReadStream(path))h.update(part);assert.equal('sha256:'+h.digest('hex'),a.digest);
+          }
+          await fs.writeFile(join(out,'expected.json'),JSON.stringify({releaseId:release.id,tag,source,expected},null,2));
+          console.log('QELLY_UIUX_BASELINE_ASSETS '+JSON.stringify({releaseId:release.id,tag,source,assets:expected.map(x=>({id:x.id,name:x.name,size:x.size,digest:x.digest})),writes:0,productionAccepted:false}));
+          NODE
+      - name: Verify every archive manifest hash and every audit output
+        run: |
+          python3 - <<'PY'
+          import os,json,zipfile,hashlib,stat,csv,io,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'uiux-audit-readback'
+          meta=json.loads((root/'expected.json').read_text())
+          source=meta['source'];prod='2f43f258e425dc18135332429f3f5bcff3af6bf2'
+          required={'QELLY_UIUX_ROUTE_OBSERVATIONS.json','QELLY_UIUX_DEFECT_REGISTER.json','QELLY_UIUX_STYLE_OWNERSHIP.json','QELLY_UIUX_PERFORMANCE_BASELINE.json','QELLY_UIUX_THEME_MATRIX.json','QELLY_UIUX_VERSION_LABEL_AUDIT.json','QELLY_UIUX_FIRST_PAINT_AUDIT.json','QELLY_UIUX_ROUTE_AUDIT.csv','QELLY_UIUX_BLOCKED_REQUESTS.json','receipt.json'}
+          contexts=set();route_loads=0;manifest_files=0;required_files=0;defects=0;pngs=0;manifest_hashes={}
+          for asset in meta['expected']:
+            path=root/asset['name']
+            with zipfile.ZipFile(path) as z:
+              infos=z.infolist();names=[x.filename for x in infos]
+              assert len(names)==len(set(names)) and '.qelly-evidence-manifest.json' in names
+              assert 1<len(infos)<=10001 and sum(x.file_size for x in infos)<=4_000_000_000
+              for x in infos:
+                assert not x.filename.startswith('/') and '\\' not in x.filename and ':' not in x.filename
+                assert all(p not in ('','.','..') for p in x.filename.split('/'))
+                assert x.compress_type==zipfile.ZIP_DEFLATED and not (x.flag_bits&1) and not x.is_dir()
+                assert stat.S_ISREG(x.external_attr>>16)
+              raw=z.read('.qelly-evidence-manifest.json');manifest=json.loads(raw)
+              manifest_hashes[asset['name']]=hashlib.sha256(raw).hexdigest()
+              assert set(manifest)=={'schema','repository','source','run','attempt','group','name','productionAccepted','files'}
+              assert manifest['schema']=='qelly.private-evidence-bundle/2.0'
+              assert manifest['repository']=='hemangsah/qelly-intelligence' and manifest['source']==source and manifest['run']==46112106295 and manifest['attempt']==1 and manifest['group']=='uiux-baseline' and manifest['productionAccepted'] is False
+              assert asset['name']==manifest['name']+'.zip'
+              listed={row['path']:row for row in manifest['files']};assert set(listed)==set(names)-{'.qelly-evidence-manifest.json'}
+              for name,row in listed.items():
+                data=z.read(name);assert len(data)==row['bytes'];assert hashlib.sha256(data).hexdigest()==row['sha256']
+              manifest_files+=len(listed);pngs+=sum(1 for n in listed if n.endswith('.png'))
+              assert required.issubset(listed);required_files+=len(required)
+              receipt=json.loads(z.read('receipt.json'));assert receipt['sourceSha']==prod and receipt['routeCount']==72 and receipt['cases']==144 and receipt['captured']==144 and receipt['protectedWritesAttempted']==0 and receipt['outgoingProtectedWrites']==0 and receipt['productionAcceptance'] is False
+              key=(receipt['appearance'],receipt['width']);assert key in {('dark',1440),('dark',390),('light',1440),('light',390)} and key not in contexts;contexts.add(key);route_loads+=receipt['cases'];defects+=receipt['defects']
+              observations=json.loads(z.read('QELLY_UIUX_ROUTE_OBSERVATIONS.json'));assert observations['sourceSha']==prod and observations['routeCount']==72 and observations['appearance']==receipt['appearance'] and observations['width']==receipt['width'] and observations['protectedWritesAttempted']==0 and len(observations['results'])==144 and all(x['status']=='CAPTURED' for x in observations['results'])
+              register=json.loads(z.read('QELLY_UIUX_DEFECT_REGISTER.json'));assert register['sourceSha']==prod and len(register['defects'])==receipt['defects']
+              perf=json.loads(z.read('QELLY_UIUX_PERFORMANCE_BASELINE.json'));theme=json.loads(z.read('QELLY_UIUX_THEME_MATRIX.json'));version=json.loads(z.read('QELLY_UIUX_VERSION_LABEL_AUDIT.json'));paint=json.loads(z.read('QELLY_UIUX_FIRST_PAINT_AUDIT.json'));blocked=json.loads(z.read('QELLY_UIUX_BLOCKED_REQUESTS.json'))
+              assert all(x['sourceSha']==prod for x in [perf,theme,version,paint,blocked]);assert all(len(x['results'])==144 for x in [perf,theme,version,paint]);assert blocked['outgoingProtectedWrites']==0
+              rows=list(csv.reader(io.StringIO(z.read('QELLY_UIUX_ROUTE_AUDIT.csv').decode())));assert len(rows)==145 and rows[0][-2:]==['visualVerdict','productionAcceptance']
+          assert contexts=={('dark',1440),('dark',390),('light',1440),('light',390)} and route_loads==576 and required_files==40
+          print('QELLY_UIUX_BASELINE_INDEPENDENT_READBACK '+json.dumps({'source':source,'production':prod,'contexts':sorted([list(x) for x in contexts]),'routeLoadObservations':route_loads,'requiredAuditFiles':required_files,'allManifestFilesVerified':manifest_files,'screenshotsVerified':pngs,'machineDetectedDefects':defects,'manifestSha256':manifest_hashes,'independentReadOnlyJob':True,'productionAccepted':False},sort_keys=True))
+          PY
