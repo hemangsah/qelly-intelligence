@@ -11,3 +11,21 @@
 @media(prefers-reduced-motion:reduce){.q-ar-page *{scroll-behavior:auto!important;transition:none!important}.q-ar-page button:hover{transform:none}}
 
 .q-ar-page button{min-height:44px}.q-ar-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* Workspace Alerts: human-readable rule list first, without fixture rules. */
+.q-ar-page :where(.q-ar-rule-list,.q-ar-rule-list>ol,.q-ar-rule-empty,.q-ar-snapshot article){border:0!important;border-radius:0!important;box-shadow:none!important}
+.q-ar-rule-list{display:grid;gap:14px;padding:18px 0;background:transparent}
+.q-ar-rule-list>header{display:flex;justify-content:space-between;gap:24px;align-items:end}
+.q-ar-rule-list h2{margin:0;font-size:clamp(24px,2.5vw,34px)}
+.q-ar-rule-list>header p:not(.q-eyebrow){max-width:76ch;margin:7px 0 0;color:var(--q-muted);line-height:1.55}
+.q-ar-rule-list>header>strong{font-size:14px;white-space:nowrap;color:var(--q-muted)}
+.q-ar-rule-list>ol{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.q-ar-rule-empty{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;min-height:82px;padding:15px 0;background:transparent}
+.q-ar-rule-empty>span{font-size:24px;color:var(--q-muted)}
+.q-ar-rule-empty strong{font-size:15px}
+.q-ar-rule-empty p{margin:4px 0 0;color:var(--q-muted);font-size:13px;line-height:1.5}
+.q-ar-rule-empty button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:transparent;color:var(--q-accent-strong);font-weight:750}
+.q-ar-snapshot{display:flex!important;gap:24px!important;overflow-x:auto;padding:2px 0 8px}
+.q-ar-snapshot article{flex:1 0 170px;min-height:0!important;padding:10px 0!important;background:transparent!important}
+.q-ar-snapshot strong{font-size:22px!important}
+@media(max-width:620px){.q-ar-rule-list>header{align-items:flex-start;flex-direction:column}.q-ar-rule-empty{grid-template-columns:auto minmax(0,1fr)}.q-ar-rule-empty button{grid-column:2;justify-self:start;padding-left:0}}
