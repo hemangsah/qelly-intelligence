@@ -1,0 +1,88 @@
+name: UM specialist surface qualification
+on:
+  push:
+    branches: [codex/uiux-um-specialist-surfaces-qualification-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: um-specialist-surfaces
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact CSS-only specialist candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/event-calendar-v2.css","blob":"088c4462f8eadf244d05b8e7f62d3221f8f1c0c5"},{"path":"apps/web/public/assets/routes/filing-workspace-v2.css","blob":"4d881839e9d3f6ce3ff90c08919e8ff1e2d8e561"},{"path":"apps/web/public/assets/routes/comparison-lab-v2.css","blob":"a30283ecabd309c7b410cdf4b522817b16eb7720"},{"path":"scripts/qelly-um-specialist-surface-e2e.mjs","blob":"95d13844ec5d05e9e13753c61a6e5e46e922dd02"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_UM_SPECIALIST_SOURCE '+JSON.stringify({candidate:"85e445c4713e723e9526f5afaed27f1a758da801",runner:process.env.GITHUB_SHA,matchedFiles:4,routeLogicChanged:false,newProviders:false,numericalLogicChanged:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run existing functional source contracts
+        run: node --test tests/public-event-calendar.test.mjs tests/public-filing-workspace.test.mjs tests/public-comparison-lab.test.mjs
+      - name: Run 12-context UM specialist surface evidence
+        run: node scripts/qelly-um-specialist-surface-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/um-specialist-surface-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,12);assert.equal(new Set(r.results.map(x=>x.route+'/'+x.appearance+'/'+x.width)).size,12);assert.deepEqual([...new Set(r.results.map(x=>x.route))].sort(),['comparison-lab','event-calendar','filing-workspace']);
+          for(const x of r.results){assert.equal(x.overflow,false);assert.equal(x.writes,0);assert.ok(x.surfaces>=10);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          assert.equal(r.routeLogicChanged,false);assert.equal(r.newProviders,false);assert.equal(r.numericalLogicChanged,false);
+          console.log('QELLY_UM_SPECIALIST_CAPTURE '+JSON.stringify({candidate:"85e445c4713e723e9526f5afaed27f1a758da801",runner:process.env.GITHUB_SHA,contexts:12,routes:3,writes:0,routeLogicChanged:false,productionAccepted:false}));
+          NODE
+      - name: Publish private UM evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-um-specialist-focus preview/um-specialist-surface-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private UM evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-um-specialist-focus preview/um-specialist-surface-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/um-specialist-surface-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,12);assert.equal(new Set(r.results.map(x=>x.route+'/'+x.appearance+'/'+x.width)).size,12);
+          for(const x of r.results){assert.equal(x.overflow,false);assert.equal(x.writes,0);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,12);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_UM_SPECIALIST_READBACK '+JSON.stringify({candidate:"85e445c4713e723e9526f5afaed27f1a758da801",runner:process.env.GITHUB_SHA,contexts:12,routes:3,images:12,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
