@@ -1,0 +1,112 @@
+name: Decision clearance synchronization qualification
+on:
+  push:
+    branches: [codex/uiux-decision-clearance-sync-v3-qualification-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: decision-clearance-sync
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard synchronization-only candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          assert.equal(execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim(),"d9cbecadeb731b440716ac562f7b65ac1c3be402");
+          assert.equal(execFileSync('git',['hash-object',"scripts/qelly-decision-answer-order-e2e.mjs"],{encoding:'utf8'}).trim(),"d4fecca931eb41b948ceed99016042d92e157224");
+          assert.equal(execFileSync('git',['hash-object',"apps/web/public/assets/qelly-production-shell.css"],{encoding:'utf8'}).trim(),"ce534100bb66d5a1469c163eb17c1d9b740bc5d3");
+          const diff=execFileSync('git',['diff','--name-only',"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",'HEAD^'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.deepEqual(diff,["apps/web/public/assets/qelly-decision-proven-graph.css","apps/web/public/assets/qelly-production-shell.css","scripts/qelly-decision-answer-order-e2e.mjs"]);
+          assert.equal(execFileSync('git',['hash-object',"apps/web/public/assets/qelly-decision-proven-graph.css"],{encoding:'utf8'}).trim(),"ea9ad08bc86924c448050cfbd02a04824dc0598a");
+          console.log('QELLY_DECISION_SYNC_SOURCE '+JSON.stringify({candidate:"d9cbecadeb731b440716ac562f7b65ac1c3be402",base:"fbdc09f4896bbeaa2c060c639eb911a12a8140d4",runner:process.env.GITHUB_SHA,testOnly:false,buttonGeometryOwnerCorrected:true,clearanceAssertionPreserved:true,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies and Chromium
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Stress all ten Decision contexts three complete times
+        run: |
+          rm -rf preview/decision-sync-stress
+          mkdir -p preview/decision-sync-stress
+          for iteration in 1 2 3; do
+            echo "QELLY_DECISION_SYNC_ITERATION $iteration"
+            rm -rf preview/decision-answer-order-e2e
+            node scripts/qelly-decision-answer-order-e2e.mjs
+            mv preview/decision-answer-order-e2e "preview/decision-sync-stress/run-$iteration"
+          done
+      - name: Validate all 30 context executions before publication
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';
+          let contexts=0,images=0;
+          for(let i=1;i<=3;i++){
+            const root='preview/decision-sync-stress/run-'+i+'/',report=JSON.parse(await readFile(root+'report.json','utf8'));
+            assert.equal(report.status,'passed');assert.equal(report.sourceSha,process.env.GITHUB_SHA);assert.equal(report.results.length,10);
+            for(const row of report.results){
+              assert.equal(row.nonReadRequests,0);const simple=row.states.find(x=>x.mode==='simple');assert.ok(simple);
+              const c=simple.answerOrder.answerClearance;assert.equal(c.overlap,true);assert.equal(c.receivesHit,true);assert.equal(c.opacity,0);assert.equal(c.pointerEvents,'none');assert.equal(c.tabIndex,-1);assert.equal(c.ariaHidden,'true');contexts++;
+            }
+            const pngs=(await readdir(root)).filter(x=>x.endsWith('.png'));assert.equal(pngs.length,30);images+=pngs.length;
+          }
+          assert.equal(contexts,30);assert.equal(images,90);
+          console.log('QELLY_DECISION_SYNC_CAPTURE '+JSON.stringify({candidate:"d9cbecadeb731b440716ac562f7b65ac1c3be402",runner:process.env.GITHUB_SHA,iterations:3,contexts,images,writes:0,clearanceContentRequired:true,productionAccepted:false}));
+          NODE
+      - name: Publish private synchronization evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-decision-clearance-sync preview/decision-sync-stress
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private synchronization evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-decision-clearance-sync preview/decision-sync-stress
+      - name: Independently verify all reports and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          let contexts=0,images=0;const reports=[];
+          for(let i=1;i<=3;i++){
+            const root='preview/decision-sync-stress/run-'+i+'/',bytes=await readFile(root+'report.json'),report=JSON.parse(bytes);
+            assert.equal(report.status,'passed');assert.equal(report.sourceSha,process.env.GITHUB_SHA);assert.equal(report.results.length,10);
+            for(const row of report.results){const simple=row.states.find(x=>x.mode==='simple');assert.ok(simple);const c=simple.answerOrder.answerClearance;assert.deepEqual({overlap:c.overlap,receivesHit:c.receivesHit,opacity:c.opacity,pointerEvents:c.pointerEvents,tabIndex:c.tabIndex,ariaHidden:c.ariaHidden},{overlap:true,receivesHit:true,opacity:0,pointerEvents:'none',tabIndex:-1,ariaHidden:'true'});contexts++;}
+            const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,30);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}images+=pngs.length;reports.push(createHash('sha256').update(bytes).digest('hex'));
+          }
+          assert.equal(contexts,30);assert.equal(images,90);
+          console.log('QELLY_DECISION_SYNC_READBACK '+JSON.stringify({candidate:"d9cbecadeb731b440716ac562f7b65ac1c3be402",runner:process.env.GITHUB_SHA,iterations:3,contexts,images,reports,independentReadOnlyJob:true,clearanceContentRequired:true,productionAccepted:false}));
+          NODE
