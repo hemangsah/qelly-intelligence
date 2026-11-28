@@ -78,3 +78,6 @@
 html[data-production-system="v8"] body #app #main .q-calculator-workbench-page :where(.q-v6-quant-kpis,.q-v6-deterministic-banner,.q-cq-discovery,.q-calculator-library-disclosure,.q-calculator-library-disclosure .q-calculator-browser,.q-calculator-card){border-radius:0!important;box-shadow:none!important}
 html[data-production-system="v8"] body #app #main .q-calculator-workbench-page .q-calculator-card{border:0!important;background:transparent!important}
 html[data-production-system="v8"] body #app #main .q-calculator-workbench-page .q-calculator-card+.q-calculator-card{border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+
+/* UN method-list rows stay separated by whitespace, not decorative borders. */
+html[data-production-system="v8"] body #app #main .q-calculator-workbench-page .q-calculator-card+.q-calculator-card{border-top:0!important}
