@@ -1,0 +1,40 @@
+name: Workspace gap production audit
+on:
+  push:
+    branches: [codex/uiux-workspace-gap-audit-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: 2f43f258e425dc18135332429f3f5bcff3af6bf2
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production parent
+        run: |
+          test "$(git rev-parse HEAD^)" = "2f43f258e425dc18135332429f3f5bcff3af6bf2"
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Audit four uncovered workspace routes
+        run: node scripts/qelly-workspace-gap-audit-e2e.mjs
+      - name: Summarize presentation debt without accepting production
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/workspace-gap-audit-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,16);const byRoute={};for(const x of r.results){(byRoute[x.route]??=[]).push({appearance:x.appearance,width:x.width,kpis:x.kpis,panels:x.panels,records:x.records,undersized:x.undersizedControls.length,worldclassHeight:x.worldclassHeight,pageHeight:x.pageHeight,bordered:x.styles.filter(s=>s.border.some(v=>v!=='0px')).length,rounded:x.styles.filter(s=>s.radius!=='0px').length});}console.log('QELLY_WORKSPACE_GAP_AUDIT '+JSON.stringify({production:r.productionSha,byRoute,productionAccepted:false}));
+          NODE
