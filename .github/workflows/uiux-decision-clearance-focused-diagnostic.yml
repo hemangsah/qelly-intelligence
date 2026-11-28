@@ -1,7 +1,7 @@
 name: Decision clearance focused diagnostic
 on:
   push:
-    branches: [codex/uiux-decision-clearance-focused-diagnostic-nov28]
+    branches: [codex/uiux-decision-clearance-focused-diagnostic-v2-nov28]
   workflow_dispatch:
 permissions:
   contents: read
