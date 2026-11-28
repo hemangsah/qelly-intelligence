@@ -16,7 +16,7 @@ try{
       await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
       const page=await context.newPage();let posts=0,appearanceControlInitiallyDisabled=null;const pageErrors=[];
       page.on('pageerror',error=>pageErrors.push(error.message));
-      await context.route('**/api/v1/user/layout-preferences',async route=>{
+      await context.route('**/api/v1/preferences/layout',async route=>{
         if(route.request().method()!=='GET')return route.continue();
         const response=await route.fetch();const preferences=await response.json();
         await route.fulfill({response,json:{...preferences,appearance}});
@@ -183,7 +183,7 @@ try{
     const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});
     await context.addInitScript(value=>localStorage.setItem('qelly.theme-intelligence.v2',JSON.stringify({version:2,appearance:value})),appearance);
     const page=await context.newPage(),pageErrors=[],fixturePreferenceWriteRequests=[],fixturePreferencePromises=[];
-    const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/user/layout-preferences';
+    const fixtureOrigin='http://127.0.0.1:'+server.port,preferencePath='/api/v1/preferences/layout';
     let protectedWrites=0,fixturePreferenceWrites=0,appearanceControlInitiallyDisabled=null,appearanceFallbackClicked=false,readiness=null,stage='navigate';
     page.on('pageerror',error=>pageErrors.push(error.message));
     await context.route('**/*',async request=>{
