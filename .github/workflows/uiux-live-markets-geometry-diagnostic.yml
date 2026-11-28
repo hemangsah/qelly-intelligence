@@ -1,0 +1,36 @@
+name: Live Markets first-viewport geometry diagnostic
+on:
+  push:
+    branches: [codex/uiux-live-markets-geometry-diagnostic-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_SCREEN_EVIDENCE_SHA: e50dc5f159f250aecd021a041cbbc07897b02f60
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard diagnostic-only delta
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';import{readFile}from'node:fs/promises';
+          const parent=execFileSync('git',['rev-parse','HEAD^'],{encoding:'utf8'}).trim();assert.equal(parent,"78e3b1db4690a596d3223e8c548090518c91c9be");
+          const test=await readFile('scripts/qelly-market-network-hierarchy-e2e.mjs','utf8');assert.ok(test.includes('QELLY_LIVE_MARKETS_GEOMETRY'));assert.ok(test.includes("assert.ok(layout.chartTop<900"));
+          console.log('QELLY_LIVE_MARKETS_GEOMETRY_SOURCE '+JSON.stringify({product:"e50dc5f159f250aecd021a041cbbc07897b02f60",diagnostic:"78e3b1db4690a596d3223e8c548090518c91c9be",runner:process.env.GITHUB_SHA,assertionRelaxed:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:frontend
+      - name: Run strict first-viewport geometry contract
+        run: node scripts/qelly-market-network-hierarchy-e2e.mjs
