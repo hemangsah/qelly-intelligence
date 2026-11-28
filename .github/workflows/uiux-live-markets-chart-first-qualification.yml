@@ -1,7 +1,7 @@
 name: Live Markets chart-first UI qualification
 on:
   push:
-    branches: [codex/uiux-live-markets-chart-first-qualification-v6-nov28]
+    branches: [codex/uiux-live-markets-chart-first-qualification-v7-nov28]
   workflow_dispatch:
 permissions:
   contents: read
