@@ -1,0 +1,111 @@
+name: UR QELLY Verify production verification
+on:
+  push:
+    branches: [codex/uiux-ur-qelly-verify-production-verification-v2-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: ur-qelly-verify
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production Verify owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const exact=[{"path":"apps/web/public/assets/qelly-verify-product.mjs","blob":"f66f92f5a8f42717e7f20ccf4c8a59415296d6bd"},{"path":"apps/web/public/assets/qelly-verify.css","blob":"2f5d62e8bf5a34ce208d76337df3aa3934546e62"},{"path":"apps/web/public/assets/qelly-verify-evidence.css","blob":"665a8b0062528866c65e764844460f91685f375b"},{"path":"apps/web/public/assets/qelly-v53-verify-convergence.css","blob":"6e78312bb16c6c68282043f389f980eb2f999760"},{"path":"scripts/qelly-verify-editorial-e2e.mjs","blob":"dc7b400f91dc334c751bbbfa6cff7bbdc47272bb"},{"path":"scripts/qelly-verify-style-ready-e2e.mjs","blob":"733a1109d1fe8199c288029095a070859ce06331"},{"path":"scripts/qelly-verify-browser-check.mjs","blob":"1992558a688ef5ea73bab6ba7c62a226bc162221"},{"path":"tests/qelly-verify-convergence-wave-m.test.mjs","blob":"14b3878d7eda5034092c91d1208abe80e54f47f3"},{"path":"tests/qelly-verify-evidence-report.test.mjs","blob":"a46fba0cdaecda2425b71241e5e0b4d469880ee2"}];
+          for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_UR_VERIFY_SOURCE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,owners:exact.length,productFilesChanged:false,newProviders:false,numericalBehaviorChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact frontend for standalone browser evidence
+        env:
+          QELLY_PUBLIC_SITE_URL: https://terminal.qellyintelligence.com
+        run: npm run build:frontend
+      - name: Run existing Verify source contracts
+        run: node --test tests/qelly-verify-convergence-wave-m.test.mjs tests/qelly-verify-evidence-report.test.mjs tests/qelly-verify-prototype.test.mjs
+      - name: Run eight-context Verify editorial evidence
+        run: node scripts/qelly-verify-editorial-e2e.mjs
+      - name: Run 24-case Verify style readiness and recovery evidence
+        run: node scripts/qelly-verify-style-ready-e2e.mjs
+      - name: Run standalone Verify browser acceptance
+        run: |
+          python3 -m http.server 4173 --directory dist/frontend >"$RUNNER_TEMP/qelly-verify-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          QELLY_VERIFY_BASE_URL=http://127.0.0.1:4173 QELLY_VERIFY_EVIDENCE_DIR=preview/qelly-verify-browser node scripts/qelly-verify-browser-check.mjs
+      - name: Assemble and validate combined Verify evidence
+        run: |
+          mkdir -p preview/ur-qelly-verify-evidence
+          cp -r preview/verify-editorial-e2e preview/ur-qelly-verify-evidence/editorial
+          cp -r preview/verify-first-paint preview/ur-qelly-verify-evidence/style-readiness
+          cp -r preview/qelly-verify-browser preview/ur-qelly-verify-evidence/browser
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const root='preview/ur-qelly-verify-evidence/';
+          const editorial=JSON.parse(await readFile(root+'editorial/report.json','utf8')),style=JSON.parse(await readFile(root+'style-readiness/report.json','utf8')),browser=JSON.parse(await readFile(root+'browser/evidence.json','utf8'));
+          assert.equal(editorial.status,'passed');assert.equal(editorial.cases,8);assert.equal(editorial.results.length,8);
+          for(const row of editorial.results){assert.equal(row.writes,0);assert.equal(row.ordinaryVersionLabelsRemoved,true);assert.equal(row.referenceOutputPreserved,true);assert.equal(row.definitionEvidenceClearance,true);assert.equal(row.keyboardChatAvailable,true);assert.ok(row.focus.outline>=2&&row.focus.height>=44);}
+          assert.equal(style.status,'passed');assert.equal(style.cases,24);assert.equal(style.results.length,24);assert.equal(style.productNumericalBehaviorChanged,false);assert.equal(style.newProvidersEnabled,false);assert.equal(style.modelExecutionRequestedByTest,false);
+          for(const row of style.results){assert.equal(row.blockedNonreads,0);assert.equal(row.forwardedNonreads,0);assert.equal(row.overflow,false);}
+          assert.equal(browser.results.length,2);assert.deepEqual(browser.results.map(x=>x.name),['desktop','mobile-reduced-motion']);
+          for(const row of browser.results){assert.equal(row.pageErrors.length,0);assert.equal(row.analysisRequests.length,0);assert.equal(row.canonical.ordinaryTechnicalVersionVisible,false);assert.equal(row.canonical.visibleVerifyHeroCount,1);assert.equal(row.report.horizontalOverflow,false);assert.equal(row.methodology.horizontalOverflow,false);}
+          console.log('QELLY_UR_VERIFY_CAPTURE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,editorialContexts:8,styleReadinessCases:24,browserViewports:2,writes:0,technicalVersionsPublic:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Verify evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-ur-qelly-verify-focus preview/ur-qelly-verify-evidence
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Verify evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-ur-qelly-verify-focus preview/ur-qelly-verify-evidence
+      - name: Independently verify reports and images
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{join}from'node:path';
+          const root='preview/ur-qelly-verify-evidence/',paths=['editorial/report.json','style-readiness/report.json','browser/evidence.json'],hashes={};
+          for(const path of paths){const b=await readFile(root+path);hashes[path]=createHash('sha256').update(b).digest('hex');}
+          const editorial=JSON.parse(await readFile(root+paths[0],'utf8')),style=JSON.parse(await readFile(root+paths[1],'utf8')),browser=JSON.parse(await readFile(root+paths[2],'utf8'));
+          assert.equal(editorial.cases,8);assert.equal(style.cases,24);assert.equal(browser.results.length,2);assert.equal(editorial.results.every(x=>x.writes===0&&x.ordinaryVersionLabelsRemoved===true),true);assert.equal(style.results.every(x=>x.blockedNonreads===0&&x.forwardedNonreads===0),true);
+          const countPng=async dir=>{let n=0;for(const entry of await readdir(dir,{withFileTypes:true})){const p=join(dir,entry.name);if(entry.isDirectory())n+=await countPng(p);else if(entry.name.endsWith('.png')){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));n++;}}return n;};
+          const images=await countPng(root);assert.ok(images>=34);
+          console.log('QELLY_UR_VERIFY_READBACK '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,editorialContexts:8,styleReadinessCases:24,browserViewports:2,images,reportSha256:hashes,independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
