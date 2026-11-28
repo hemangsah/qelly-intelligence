@@ -73,6 +73,9 @@ test('repository integration keeps SEO host-neutral until the trusted build orig
 
   const robots=await readFile(path.join(repositoryRoot,'apps/web/public/robots.txt'),'utf8');
   const sitemap=await readFile(path.join(repositoryRoot,'apps/web/public/sitemap.xml'),'utf8');
+  const manifest=await readFile(path.join(repositoryRoot,'apps/web/public/manifest.webmanifest'),'utf8');
+  assert.match(manifest,/Qelly Intelligence: read-only, local-first quantitative calculations, indicators and verifiable market intelligence\./);
+  assert.doesNotMatch(manifest,/Global Public Beta|\bv\d+(?:\.\d+)+|wave\s+[a-z0-9-]+/i);
   assert.doesNotMatch(robots,/hemangsah\.github\.io|qelly-intelligence\.pages\.dev/);
   for(const privatePath of ['/api/','/auth/','/account/','/saved-calculations/','/secure-import/','/quarantine-review/','/delivery-operations/']) assert.match(robots,new RegExp(`Disallow: ${privatePath.replaceAll('/','\\/')}`));
   assert.doesNotMatch(sitemap,/hemangsah\.github\.io|qelly-intelligence\.pages\.dev/);

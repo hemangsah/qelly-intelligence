@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Qelly Intelligence",
   "short_name": "Qelly",
-  "description": "Qelly Global Public Beta: read-only, local-first quantitative calculations, indicators and verifiable market intelligence.",
+  "description": "Qelly Intelligence: read-only, local-first quantitative calculations, indicators and verifiable market intelligence.",
   "start_url": "./#/market",
   "scope": "./",
   "display": "standalone",
