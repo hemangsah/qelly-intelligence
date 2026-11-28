@@ -143,3 +143,7 @@ html[data-product-surface="production"] body #app #main .q-verify-page :is(butto
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance{margin-top:20px}
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-v53-verify-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}html[data-product-surface="production"] body #app #main .q-v53-verify-kpis article:nth-child(n){display:block}html[data-product-surface="production"] body #app #main .q-v53-verify-grid{gap:24px}}
+
+/* UR Verify component typography: editorial hierarchy is preserved in every evidence/runtime shell. */
+.q-v53-verify-converged .q-verify-hero h1{font-size:clamp(34px,4vw,56px)!important;line-height:1.05!important}
+.q-v53-verify-converged .q-verify-hero__copy>p:not(.q-verify-kicker){font-size:16px!important;line-height:1.6!important}
