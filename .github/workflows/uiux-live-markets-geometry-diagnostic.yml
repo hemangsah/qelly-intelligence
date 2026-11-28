@@ -1,7 +1,7 @@
 name: Live Markets geometry diagnostic
 on:
   push:
-    branches: [codex/uiux-live-markets-geometry-diagnostic-nov28]
+    branches: [codex/uiux-live-markets-geometry-diagnostic-exact-nov28b]
   workflow_dispatch:
 permissions:
   contents: read
