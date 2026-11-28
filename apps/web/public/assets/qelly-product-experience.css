@@ -293,3 +293,36 @@ html[data-product-experience="ready"] #main>section{animation:q-product-enter 32
   html[data-v53-real-market="active"] body #app #main .q-v6-market-controls{grid-template-columns:1fr!important}
   html[data-v53-real-market="active"] body #app #main .q-v6-market-controls>.q-query-boundary{grid-column:auto!important}
 }
+
+/* UP workspace presentation: open summary rails and borderless functional workspaces. */
+html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-kpi-grid,
+html[data-production-system="v8"] body #app #main[data-production-route="import-center"] .q-kpi-grid{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:22px!important;margin-block:8px 26px!important;
+}
+html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-kpi,
+html[data-production-system="v8"] body #app #main[data-production-route="import-center"] .q-kpi{
+ min-height:0!important;padding:10px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] :where(.q-panel,.q-v53-evidence-inspector,.q-v53-evidence-row,.q-v53-evidence-activity,.q-record-row),
+html[data-production-system="v8"] body #app #main[data-production-route="import-center"] :where(.q-panel,.q-record-row){
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] :where(button,input,select,textarea,a.q-button),
+html[data-production-system="v8"] body #app #main[data-production-route="import-center"] :where(button,input,select,textarea,a.q-button){
+ min-height:44px!important;
+}
+html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-inline-form{
+ display:grid!important;grid-template-columns:minmax(150px,.8fr) minmax(150px,.8fr) minmax(220px,1.5fr) auto!important;gap:12px 16px!important;align-items:end!important;
+}
+html[data-production-system="v8"] body #app #main[data-production-route="import-center"] .q-panel{
+ padding-block:18px!important;background:transparent!important;
+}
+@media(max-width:760px){
+ html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-kpi-grid,
+ html[data-production-system="v8"] body #app #main[data-production-route="import-center"] .q-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 18px!important}
+ html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-inline-form{grid-template-columns:1fr!important}
+}
+@media(max-width:430px){
+ html[data-production-system="v8"] body #app #main[data-production-route="workspace-watchlist"] .q-kpi-grid,
+ html[data-production-system="v8"] body #app #main[data-production-route="import-center"] .q-kpi-grid{grid-template-columns:1fr 1fr!important}
+}
