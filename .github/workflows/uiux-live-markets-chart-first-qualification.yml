@@ -1,0 +1,83 @@
+name: Live Markets chart-first UI qualification
+on:
+  push:
+    branches: [codex/uiux-live-markets-chart-first-qualification-v9-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: live-markets-chart-first
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact four-file Live Markets candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/market-network.mjs","blob":"c8041e848125f7dfdbe3695f9852d94fa4fb8218"},{"path":"apps/web/public/assets/routes/market-network-v2.css","blob":"a266fda49a78b5fbc6cd8530370341a5128eadbd"},{"path":"scripts/qelly-market-network-hierarchy-e2e.mjs","blob":"d3295927d81991c303300bf49db5df4bdbe52a91"},{"path":"tests/qelly-market-network-hierarchy.test.mjs","blob":"e8084b07c43b75e465388ddc2338ffbe9b6d0fcc"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_LIVE_MARKETS_CHART_FIRST_SOURCE '+JSON.stringify({candidate:"d2d0d0851750be348adc0f38c55c2ba027f22b5e",runner:process.env.GITHUB_SHA,matchedFiles:4,newProviders:false,numericalEnginesChanged:false,executionChanged:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run source-order contract
+        run: node --test tests/qelly-market-network-hierarchy.test.mjs
+      - name: Run existing stylesheet failure and cancellation readiness
+        run: node scripts/qelly-market-network-style-readiness-e2e.mjs
+      - name: Run chart-first hierarchy across dark/light desktop/mobile
+        run: node scripts/qelly-market-network-hierarchy-e2e.mjs
+      - name: Bind existing readiness report into focused archive
+        run: cp preview/market-network-style-readiness-e2e/report.json preview/market-network-hierarchy-e2e/style-readiness-report.json
+      - name: Validate combined focused reports
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const root='preview/market-network-hierarchy-e2e/',h=JSON.parse(await readFile(root+'report.json','utf8')),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));assert.equal(h.status,'passed');assert.equal(h.results.length,4);assert.equal(new Set(h.results.map(x=>x.appearance+'/'+x.width)).size,4);for(const row of h.results){assert.equal(row.writes,0);assert.equal(row.layout.overflow,false);assert.equal(row.layout.statusBeforeWorkbench,true);assert.equal(row.layout.workbenchBeforeMission,true);assert.equal(row.layout.missionBeforeCoverage,true);assert.ok(row.layout.chartTop<900);assert.ok(row.focus>=2);}assert.equal(s.status,'passed');assert.equal(s.results.length,8);assert.equal(s.newProvidersEnabled,false);assert.equal(s.numericalEnginesChanged,false);console.log('QELLY_LIVE_MARKETS_CHART_FIRST_CAPTURE '+JSON.stringify({candidate:"d2d0d0851750be348adc0f38c55c2ba027f22b5e",runner:process.env.GITHUB_SHA,hierarchyContexts:4,styleReadinessCases:8,writes:0,productionAccepted:false}));
+          NODE
+      - name: Publish private Live Markets evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-live-markets-chart-first-focus preview/market-network-hierarchy-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Live Markets evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-live-markets-chart-first-focus preview/market-network-hierarchy-e2e
+      - name: Independently verify hierarchy, readiness and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/market-network-hierarchy-e2e/',bytes=await readFile(root+'report.json'),h=JSON.parse(bytes),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));assert.equal(h.status,'passed');assert.equal(h.results.length,4);assert.equal(s.status,'passed');assert.equal(s.results.length,8);for(const row of h.results){assert.equal(row.writes,0);assert.equal(row.layout.overflow,false);assert.equal(row.surfaces.every(x=>x.borders.every(v=>v==='0px')&&x.radius==='0px'&&x.shadow==='none'),true);assert.equal(row.controls.every(x=>x.height>=44),true);}const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,4);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}console.log('QELLY_LIVE_MARKETS_CHART_FIRST_READBACK '+JSON.stringify({candidate:"d2d0d0851750be348adc0f38c55c2ba027f22b5e",runner:process.env.GITHUB_SHA,hierarchyContexts:4,styleReadinessCases:8,images:4,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
