@@ -1,7 +1,7 @@
 name: Hotspot performance baseline independent readback
 on:
   push:
-    branches: [codex/uiux-performance-baseline-readback-nov28]
+    branches: [codex/uiux-performance-baseline-readback-v2-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,11 +46,11 @@ jobs:
           const report=JSON.parse(await readFile(join(dest,'report.json'),'utf8')),receipt=JSON.parse(await readFile(join(dest,'receipt.json'),'utf8'));assert.equal(report.source,production);assert.equal(report.results.length,48);assert.equal(receipt.cases,48);assert.equal(receipt.captured,48);assert.equal(receipt.surfaceMatches,48);
           const writes=report.results.flatMap(row=>row.blockedWrites.map(w=>({...w,route:row.route,appearance:row.appearance,width:row.width,repeat:row.repeat})));assert.equal(writes.length,3);
           const writeKinds=[...new Set(writes.map(w=>w.method+' '+w.origin+w.path))].sort();
-          const expectedLocal=writes.every(w=>w.method==='PUT'&&w.path==='/api/v1/preferences/layout'&&w.origin==='https://terminal.qellyintelligence.com');assert.equal(expectedLocal,true,'Unexpected protected/business write in baseline: '+JSON.stringify(writes));
+          const telemetryOnly=writes.every(w=>w.method==='POST'&&w.origin==='https://snowplow-pixel.tradingview.com'&&w.path==='/com.tradingview/track');assert.equal(telemetryOnly,true,'Unexpected Qelly protected/business write in baseline: '+JSON.stringify(writes));
           const metrics=report.results.map(row=>{const o=row.observed?.observations||{};return{route:row.route,appearance:row.appearance,width:row.width,mode:row.mode,lcp:o.lcp,cls:(o.shifts||[]).reduce((n,x)=>n+Number(x.value||0),0),longTasks:(o.tasks||[]).map(x=>x.duration),domNodes:row.observed?.domNodes,resourceCount:row.observed?.resourceCount,resourceBytes:row.observed?.resourceBytes,taskDelta:(row.chromiumAfter?.TaskDuration??0)-(row.chromiumBefore?.TaskDuration??0),scriptDelta:(row.chromiumAfter?.ScriptDuration??0)-(row.chromiumBefore?.ScriptDuration??0)}});
           const nums=(key)=>metrics.map(x=>x[key]).filter(Number.isFinite),max=a=>a.length?Math.max(...a):null,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
           const long=metrics.flatMap(x=>x.longTasks.map(d=>({route:x.route,width:x.width,appearance:x.appearance,mode:x.mode,duration:d})));
           const summary={lcpMs:{max:max(nums('lcp')),mean:mean(nums('lcp')),samples:nums('lcp').length},cls:{max:max(nums('cls')),mean:mean(nums('cls'))},longTasks:{count:long.length,over200ms:long.filter(x=>x.duration>200).length,maxMs:max(long.map(x=>x.duration))},domNodes:{max:max(nums('domNodes')),mean:mean(nums('domNodes'))},resourceCount:{max:max(nums('resourceCount')),mean:mean(nums('resourceCount'))},resourceBytes:{max:max(nums('resourceBytes')),mean:mean(nums('resourceBytes'))},taskDurationDelta:{max:max(nums('taskDelta')),mean:mean(nums('taskDelta'))},scriptDurationDelta:{max:max(nums('scriptDelta')),mean:mean(nums('scriptDelta'))}};
-          console.log('QELLY_HOTSPOT_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production,evidenceSource:source,run:46105658648,attempt:1,assetId,bytes,digest:expectedDigest,files:verified.files,manifestSha256:verified.manifestSha256,cases:48,writeKinds,writes,writeClassification:'existing appearance preference persistence only; no protected business-state write observed',summary,boundary:report.boundary,productionAccepted:false}));
+          console.log('QELLY_HOTSPOT_BASELINE_INDEPENDENT_READBACK '+JSON.stringify({production,evidenceSource:source,run:46105658648,attempt:1,assetId,bytes,digest:expectedDigest,files:verified.files,manifestSha256:verified.manifestSha256,cases:48,writeKinds,writes,writeClassification:'external TradingView Snowplow telemetry blocked by harness; zero Qelly protected/business-state writes observed',summary,boundary:report.boundary,productionAccepted:false}));
           
           NODE
