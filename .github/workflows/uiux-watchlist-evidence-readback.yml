@@ -1,0 +1,44 @@
+name: Watchlist attempt-1 evidence readback
+on:
+  push:
+    branches: [codex/uiux-watchlist-evidence-readback-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download and independently verify exact attempt-1 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{createWriteStream}from'node:fs';import{pipeline}from'node:stream/promises';import{Readable}from'node:stream';import{readFile,mkdir,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+          const meta=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/461864673',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'},redirect:'error'});assert.equal(meta.status,200);const release=await meta.json();assert.equal(release.tag_name,'ui-evidence-run-46190455954-attempt-1-973635ec20b8-watchlist-row-workspace');assert.equal(release.target_commitish,'973635ec20b8102eac03e693dd45931872d3ecd3');const asset=release.assets.find(x=>x.id===806023427);assert.ok(asset);assert.equal(asset.state,'uploaded');assert.equal(asset.digest,'sha256:f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff');
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/806023427',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/octet-stream'},redirect:'follow'});assert.equal(res.status,200);const zip='/tmp/watchlist.zip';await pipeline(Readable.fromWeb(res.body),createWriteStream(zip));const bytes=await readFile(zip);assert.equal(createHash('sha256').update(bytes).digest('hex'),'f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff');
+          const dir='/tmp/watchlist-evidence';await mkdir(dir,{recursive:true});execFileSync('unzip',['-q',zip,'-d',dir]);const all=execFileSync('find',[dir,'-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);const reportPath=all.find(x=>x.endsWith('/report.json'));assert.ok(reportPath);const reportBytes=await readFile(reportPath);const report=JSON.parse(reportBytes);assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(report.miniChartsFabricated,false);for(const x of report.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.quoteTruth,'UNAVAILABLE');assert.equal(x.miniChartsFabricated,false);}
+          const pngs=all.filter(x=>x.endsWith('.png'));assert.equal(pngs.length,8);for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_WATCHLIST_ATTEMPT1_ARCHIVE_READBACK '+JSON.stringify({source:'973635ec20b8102eac03e693dd45931872d3ecd3',run:46190455954,attempt:1,releaseId:461864673,assetId:806023427,archiveSha256:'f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff',reportSha256:createHash('sha256').update(reportBytes).digest('hex'),contexts:8,images:8,writes:0,independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
+  anonymous-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Require anonymous asset endpoint to remain undiscoverable as 404
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/806023427',{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(30000)});const diagnostic={status:res.status,remaining:res.headers.get('x-ratelimit-remaining'),limit:res.headers.get('x-ratelimit-limit'),reset:res.headers.get('x-ratelimit-reset'),requestId:res.headers.get('x-github-request-id'),message:await res.text().catch(()=>null)};console.log('QELLY_WATCHLIST_ANONYMOUS_BOUNDARY_DIAGNOSTIC '+JSON.stringify(diagnostic));assert.equal(res.status,404,'Private evidence anonymous asset endpoint must fail closed as 404');
+          NODE
