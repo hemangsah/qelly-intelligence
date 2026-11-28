@@ -1,7 +1,7 @@
 name: UIUX responsive gap matrix
 on:
   push:
-    branches: [codex/uiux-responsive-gap-matrix-nov29]
+    branches: [codex/uiux-responsive-gap-matrix-v2-nov29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - name: Guard exact production audit owners
         run: |
           node --input-type=module <<'NODE'
-          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';const exact=[{path:'scripts/qelly-uiux-production-audit.mjs',blob:'dbd1601059428731005fa55f9dde8418d8396edf'},{path:'apps/web/public/assets/route-registry.mjs',blob:'e741b76c9ca0a62071b8ea03b90bd57bad49529d'},{path:'functions/api/v1/formula-screener.js',blob:'2da33e94c01c039297404d864f8c2b1c8d4a3ec2'}];for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);assert.equal(process.env.QELLY_UIUX_BASE_SHA,'2f43f258e425dc18135332429f3f5bcff3af6bf2');console.log('QELLY_UIUX_RESPONSIVE_OWNER_GUARD '+JSON.stringify({production:process.env.QELLY_UIUX_BASE_SHA,runner:process.env.GITHUB_SHA,routeCount:72,width:Number(process.env.QELLY_UIUX_WIDTH),appearance:process.env.QELLY_UIUX_APPEARANCE,productionAccepted:false}));
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';const exact=[{path:'scripts/qelly-uiux-production-audit.mjs',blob:'9b1571e62128d1400c084317fa2a6b7b67ca709c'},{path:'apps/web/public/assets/route-registry.mjs',blob:'e741b76c9ca0a62071b8ea03b90bd57bad49529d'},{path:'functions/api/v1/formula-screener.js',blob:'2da33e94c01c039297404d864f8c2b1c8d4a3ec2'}];for(const f of exact)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);assert.equal(process.env.QELLY_UIUX_BASE_SHA,'2f43f258e425dc18135332429f3f5bcff3af6bf2');console.log('QELLY_UIUX_RESPONSIVE_OWNER_GUARD '+JSON.stringify({production:process.env.QELLY_UIUX_BASE_SHA,runner:process.env.GITHUB_SHA,routeCount:72,width:Number(process.env.QELLY_UIUX_WIDTH),appearance:process.env.QELLY_UIUX_APPEARANCE,productionAccepted:false}));
           NODE
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
