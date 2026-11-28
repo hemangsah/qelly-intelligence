@@ -399,3 +399,25 @@ html[data-production-system="v8"] body #app #main .q-mn-source dl>div{padding:8p
 @container(max-width:680px){html[data-production-system="v8"] body #app #main .q-mn-status-grid{display:flex!important}html[data-production-system="v8"] body #app #main .q-mn-mission{gap:10px}}
 
 html[data-production-system="v8"] body #app #main .q-mn-status{white-space:nowrap!important}.q-mn-status small{white-space:normal}
+
+/* UJ: keep route truth available without letting global context push the live chart below the fold. */
+.q-worldclass-context[data-route="live-markets"]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;margin:0 0 8px;padding:8px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-context__main{display:flex;align-items:center;gap:8px 12px;min-width:0}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-breadcrumb{flex:0 0 auto;font-size:11px}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-purpose{flex:1 1 360px;min-width:220px;font-size:11px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-truth{flex:0 1 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-truth-chip{min-height:32px;padding:4px 8px;font-size:10px}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-context__aside{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;max-width:none;min-width:0}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-related{display:flex;flex-wrap:nowrap;justify-content:flex-end;overflow-x:auto;scrollbar-width:thin;min-width:0}
+.q-worldclass-context[data-route="live-markets"] .q-worldclass-related a,.q-worldclass-context[data-route="live-markets"] .q-worldclass-method summary{min-height:44px;padding:6px 10px;border-radius:0}
+@media(max-width:680px){
+ .q-worldclass-context[data-route="live-markets"]{grid-template-columns:1fr;gap:6px;padding:6px 0}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-context__main{display:grid;grid-template-columns:1fr;gap:5px}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-breadcrumb{display:none}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-purpose{min-width:0;-webkit-line-clamp:2}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-truth{width:100%}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-context__aside{width:100%;overflow-x:auto;justify-content:flex-start}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-related{flex:1 1 auto;justify-content:flex-start}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-method{flex:0 0 auto;width:auto}
+ .q-worldclass-context[data-route="live-markets"] .q-worldclass-method summary{width:auto}
+}
