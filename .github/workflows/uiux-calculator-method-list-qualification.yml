@@ -1,7 +1,7 @@
 name: Calculator method-list UI qualification
 on:
   push:
-    branches: [codex/uiux-calculator-method-list-qualification-v2-nov28]
+    branches: [codex/uiux-calculator-method-list-qualification-v4-nov28]
   workflow_dispatch:
 permissions:
   contents: read
