@@ -1,0 +1,43 @@
+name: UIUX performance baseline extraction
+on:
+  push:
+    branches: [codex/uiux-performance-baseline-extract-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact four production baseline archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{mkdir,readFile}from'node:fs/promises';import{createWriteStream}from'node:fs';import{pipeline}from'node:stream/promises';import{Readable}from'node:stream';import{createHash}from'node:crypto';
+          const expected=[{"id":803400849,"name":"qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"d4d6c2a551d738a0c5d8dee7ef6c5df63480833ed529fbdb5e7164bc8d45b99b","appearance":"dark","width":1440},{"id":803405727,"name":"qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"95abd8bad63dbb277e48995b1f385ccecb5bc965f7b3174eab8cad85ea5f83d2","appearance":"dark","width":390},{"id":803412523,"name":"qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"f63380df8d41d61d4064aacc96af42f4eee4ab9fd820fc7967f38cbc14bbf770","appearance":"light","width":1440},{"id":803400548,"name":"qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"26ad2cec1521462e538cd82dcacf71d1c1f7e7ab7290cb621af5f33c08b62def","appearance":"light","width":390}],root=process.env.RUNNER_TEMP+'/perf';await mkdir(root,{recursive:true});
+          const meta=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/461331354',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'}});assert.equal(meta.status,200);const release=await meta.json();assert.equal(release.target_commitish,'ea57b5c04492eaa36895dc08e57bb49e545c4cae');
+          for(const e of expected){const a=release.assets.find(x=>x.id===e.id);assert.ok(a);assert.equal(a.name,e.name);assert.equal(a.digest,'sha256:'+e.sha);const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/'+e.id,{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/octet-stream'},redirect:'follow'});assert.equal(res.status,200);const file=root+'/'+e.name;await pipeline(Readable.fromWeb(res.body),createWriteStream(file));assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),e.sha);}
+          console.log('QELLY_UIUX_PERFORMANCE_ARCHIVES '+JSON.stringify({releaseId:461331354,source:'ea57b5c04492eaa36895dc08e57bb49e545c4cae',archives:expected.length,digestsVerified:true,productionAccepted:false}));
+          NODE
+      - name: Aggregate LCP CLS interaction long-task DOM listener and task metrics
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{mkdir,readFile}from'node:fs/promises';import{execFileSync}from'node:child_process';import{join}from'node:path';
+          const assets=[{"id":803400849,"name":"qelly-uiux-baseline-dark-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"d4d6c2a551d738a0c5d8dee7ef6c5df63480833ed529fbdb5e7164bc8d45b99b","appearance":"dark","width":1440},{"id":803405727,"name":"qelly-uiux-baseline-dark-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"95abd8bad63dbb277e48995b1f385ccecb5bc965f7b3174eab8cad85ea5f83d2","appearance":"dark","width":390},{"id":803412523,"name":"qelly-uiux-baseline-light-1440-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"f63380df8d41d61d4064aacc96af42f4eee4ab9fd820fc7967f38cbc14bbf770","appearance":"light","width":1440},{"id":803400548,"name":"qelly-uiux-baseline-light-390-2f43f258e425dc18135332429f3f5bcff3af6bf2.zip","sha":"26ad2cec1521462e538cd82dcacf71d1c1f7e7ab7290cb621af5f33c08b62def","appearance":"light","width":390}],root=process.env.RUNNER_TEMP+'/perf',all=[];
+          for(const e of assets){const dir=join(root,e.appearance+'-'+e.width);await mkdir(dir,{recursive:true});execFileSync('unzip',['-q',join(root,e.name),'-d',dir]);const paths=execFileSync('find',[dir,'-name','QELLY_UIUX_PERFORMANCE_BASELINE.json','-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);assert.equal(paths.length,1);const doc=JSON.parse(await readFile(paths[0],'utf8'));assert.equal(doc.results.length,144);let prior=null;for(const row of doc.results){const b=row.baseline||{},m=row.metrics||{},longs=Array.isArray(b.longTasks)?b.longTasks:[],events=Array.isArray(b.events)?b.events:[],shifts=Array.isArray(b.shifts)?b.shifts:[],resources=Array.isArray(row.resources)?row.resources:[];const delta={};for(const key of ['TaskDuration','ScriptDuration','LayoutDuration','RecalcStyleDuration']){const v=Number(m[key]||0),p=Number(prior?.metrics?.[key]||0);delta[key]=prior?Math.max(0,v-p):v;}all.push({route:row.route,mode:row.mode,appearance:row.appearance,width:row.width,status:row.status,lcp:Number.isFinite(b.lcp)?b.lcp:null,cls:shifts.reduce((n,x)=>n+Number(x.value||0),0),eventMax:events.reduce((n,x)=>Math.max(n,Number(x.duration||0)),0),longTaskMax:longs.reduce((n,x)=>Math.max(n,Number(x.duration||0)),0),longTaskCount:longs.length,domNodes:Number(row.domNodes||0),listeners:Number(m.JSEventListeners||0),heap:Number(m.JSHeapUsedSize||0),transfer:resources.reduce((n,x)=>n+Number(x.transferBytes||0),0),taskDeltaMs:1000*delta.TaskDuration,scriptDeltaMs:1000*delta.ScriptDuration,layoutDeltaMs:1000*delta.LayoutDuration,recalcDeltaMs:1000*delta.RecalcStyleDuration});prior=row;}}
+          assert.equal(all.length,576);
+          const numeric=(key)=>all.map(x=>x[key]).filter(Number.isFinite).sort((a,b)=>a-b),q=(arr,p)=>arr.length?arr[Math.min(arr.length-1,Math.floor((arr.length-1)*p))]:null,summary=(key)=>{const a=numeric(key);return{count:a.length,p50:q(a,.5),p95:q(a,.95),max:a.at(-1)??null};};
+          const metrics={lcp:summary('lcp'),cls:summary('cls'),eventMax:summary('eventMax'),longTaskMax:summary('longTaskMax'),domNodes:summary('domNodes'),listeners:summary('listeners'),heap:summary('heap'),transfer:summary('transfer'),taskDeltaMs:summary('taskDeltaMs'),scriptDeltaMs:summary('scriptDeltaMs')};
+          const violations={desktopLcp:all.filter(x=>x.width===1440&&x.lcp!==null&&x.lcp>2000).length,mobileLcp:all.filter(x=>x.width===390&&x.lcp!==null&&x.lcp>2500).length,clsOver005:all.filter(x=>x.cls>.05).length,clsOver01:all.filter(x=>x.cls>.1).length,eventOver200:all.filter(x=>x.eventMax>200).length,longTaskOver200:all.filter(x=>x.longTaskMax>200).length};
+          const top=(key,n=20)=>[...all].sort((a,b)=>(b[key]||0)-(a[key]||0)).slice(0,n).map(x=>({route:x.route,mode:x.mode,appearance:x.appearance,width:x.width,[key]:x[key]}));
+          console.log('QELLY_UIUX_PERFORMANCE_BASELINE_SUMMARY '+JSON.stringify({production:'2f43f258e425dc18135332429f3f5bcff3af6bf2',observations:all.length,metrics,violations,topLongTasks:top('longTaskMax',20),topLcp:top('lcp',20),topTaskDelta:top('taskDeltaMs',20),boundary:'Single cloud Chromium sample per route/mode/context; eventMax is observed PerformanceEventTiming duration proxy, not field INP; cumulative CDP duration counters converted to sequential non-negative deltas.',productionAccepted:false}));
+          NODE
