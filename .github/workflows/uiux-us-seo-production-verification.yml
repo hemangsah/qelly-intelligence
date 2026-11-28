@@ -1,0 +1,74 @@
+name: US public SEO and discoverability verification
+on:
+  push:
+    branches: [codex/uiux-us-seo-production-verification-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: us-seo-production
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact production SEO and About owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const exact=[{"path":"scripts/finalize-public-seo.mjs","blob":"a0237d5622638951f7e342bf33e602efa6b3b24f"},{"path":"tests/public-seo-finalizer.test.mjs","blob":"0486c7a5f228450586e16e39ec04b69dcf17ed83"},{"path":"tests/public-sitemap-content.test.mjs","blob":"f0dc7cf7e92515c71ff0dd513082178d1380e630"},{"path":"apps/web/public/index.html","blob":"168af43a045d47c90a1c849f9be304141dc53fba"},{"path":"apps/web/public/manifest.webmanifest","blob":"3fade0e2bd80d3a6ebce3e63158307aa0e342764"},{"path":"apps/web/public/assets/routes/about-qelly.mjs","blob":"89fa693aff4893e22fe3ec979a906d145698b783"},{"path":"apps/web/public/assets/about-qelly-v2.css","blob":"3ef7153eccfb4875ec5c27f41a9fb0b5f26f85fb"},{"path":"apps/web/public/social/qelly-social-preview.png","blob":"5e7962a8d3096f0a5bbeb87c051bff58519dba36"}];for(const f of exact)assert.equal(execFileSync('git',['rev-parse','HEAD^:'+f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_US_SEO_SOURCE '+JSON.stringify({production:"2f43f258e425dc18135332429f3f5bcff3af6bf2",runner:process.env.GITHUB_SHA,owners:exact.length,productFilesChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Run existing SEO and sitemap contracts
+        run: node --test tests/public-seo-finalizer.test.mjs tests/public-sitemap-content.test.mjs tests/qelly-post-v54-foundation-seo-typography.test.mjs tests/qelly-wave-cn-browser-seo-title.test.mjs
+      - name: Verify deployed SEO and About QELLY
+        run: node scripts/qelly-us-seo-production-verification.mjs
+      - name: Publish private US evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-us-seo-production-focus preview/us-seo-production-verification
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private US evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-us-seo-production-focus preview/us-seo-production-verification
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/us-seo-production-verification/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.production,"2f43f258e425dc18135332429f3f5bcff3af6bf2");assert.equal(r.canonical,true);assert.equal(r.openGraph,true);assert.equal(r.twitter,true);assert.equal(r.structuredData,true);assert.equal(r.sitemapUrls,49);assert.equal(r.calculatorUrls,37);assert.equal(r.assetResearchUrls,6);assert.equal(r.manifestIcons,3);assert.deepEqual(r.socialPreview,{width:1200,height:630});assert.equal(r.about.length,4);for(const x of r.about){assert.equal(x.protectedWrites,0);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,4);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_US_SEO_READBACK '+JSON.stringify({production:r.production,runner:process.env.GITHUB_SHA,sitemapUrls:49,aboutContexts:4,images:4,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
