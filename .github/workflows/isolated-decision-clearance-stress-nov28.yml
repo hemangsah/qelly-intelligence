@@ -1,7 +1,7 @@
 name: Isolated Decision clearance stress
 on:
   push:
-    branches: [codex/uiux-decision-clearance-stress-activation-v4-nov28]
+    branches: [codex/uiux-decision-clearance-stress-activation-v5-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '22'
