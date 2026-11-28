@@ -1,0 +1,60 @@
+name: UT Live Markets performance comparison
+on:
+  push:
+    branches: [codex/uiux-ut-live-markets-performance-compare-nov28]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: ut-live-markets-compare
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Compare exact production and qualified Live Markets preview
+        run: node scripts/qelly-ut-live-markets-performance-compare.mjs
+      - name: Publish private UT comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-ut-live-markets-compare preview/ut-live-markets-performance-compare
+  verify:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private UT evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-ut-live-markets-compare preview/ut-live-markets-performance-compare
+      - name: Independently verify comparison report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';const root='preview/ut-live-markets-performance-compare/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'measured');assert.equal(r.cases,32);assert.equal(r.production.sha,"2f43f258e425dc18135332429f3f5bcff3af6bf2");assert.equal(r.candidate.sha,"d2d0d0851750be348adc0f38c55c2ba027f22b5e");assert.equal(r.summary.production.cases,16);assert.equal(r.summary.candidate.cases,16);assert.equal(r.summary.production.qellyWrites,0);assert.equal(r.summary.candidate.qellyWrites,0);assert.equal(r.summary.production.over200LongTasks,0);assert.equal(r.summary.candidate.over200LongTasks,0);const pngs=(await readdir(root)).filter(x=>x.endsWith('.png'));assert.equal(pngs.length,32);for(const f of pngs){const b=await readFile(root+f);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}console.log('QELLY_UT_LIVE_MARKETS_READBACK '+JSON.stringify({production:r.summary.production,candidate:r.summary.candidate,images:32,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
