@@ -72,4 +72,4 @@
 @media(max-width:520px){.q-dossier-identity{grid-template-columns:1fr}.q-dossier-timeline li{grid-template-columns:1fr}.q-dossier-timeline li small{grid-column:1}.q-dossier-tracks>div{grid-template-columns:1fr auto}}
 
 /* Asset Dossier owns its ordinary surface geometry after shared motion decoration. */
-html[data-product-surface="production"] body #app #main .q-dossier :where(#asset-chart,.q-dossier-context,.q-dossier-evidence,.q-dossier-timeline,.q-dossier-research,.q-dossier-volume details){border:0!important;border-radius:0!important;box-shadow:none!important}
+#main .q-dossier :where(#asset-chart.q-chart-shell,#asset-chart,.q-dossier-context,.q-dossier-evidence,.q-dossier-timeline,.q-dossier-research,.q-dossier-volume details){border:0!important;border-radius:0!important;box-shadow:none!important}
