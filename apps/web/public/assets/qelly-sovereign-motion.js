@@ -219,8 +219,8 @@ if (selector) {
   [...selector.options].forEach((option) => { option.textContent = labels[option.value] || option.textContent; });
 }
 
-document.addEventListener('DOMContentLoaded', scheduleMotion);
-scheduleMotion();
+document.addEventListener('DOMContentLoaded', () => scheduleMotion(document));
+scheduleMotion(document);
 
 /* Prompt 2B final mobile visual closure.
    Presentation-only: no numerical, API, schema, migration or persistence behavior changes. */
