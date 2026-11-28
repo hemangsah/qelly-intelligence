@@ -143,3 +143,10 @@ html[data-product-surface="production"] body #app #main .q-verify-page :is(butto
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance{margin-top:20px}
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-v53-verify-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}html[data-product-surface="production"] body #app #main .q-v53-verify-kpis article:nth-child(n){display:block}html[data-product-surface="production"] body #app #main .q-v53-verify-grid{gap:24px}}
+
+/* UR Verify owns ordinary surface geometry after shared panel/motion decoration. */
+#main .q-verify-page :is(.q-panel,header,section,article,aside,details,.q-v53-verify-result){
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
