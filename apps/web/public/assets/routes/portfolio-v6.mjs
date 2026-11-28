@@ -11,7 +11,7 @@ const reasonOf=(payload)=>String(first(payload,['reason','fallbackReason','messa
 
 function panelState(label,payload,escapeHtml){
   const state=stateOf(payload),reason=reasonOf(payload);
-  return `<div class="q-v6-portfolio-analytic"><div><span>${escapeHtml(label)}</span><strong>${escapeHtml(state)}</strong></div><span class="q-status q-status--${tone(state)}">${escapeHtml(state)}</span><p>${escapeHtml(reason||'No additional production evidence was supplied for this analytic.')}</p></div>`;
+  return `<div class="q-v6-portfolio-analytic" role="listitem"><div><span>${escapeHtml(label)}</span><strong>${escapeHtml(state)}</strong></div><span class="q-status q-status--${tone(state)}">${escapeHtml(state)}</span><p>${escapeHtml(reason||'No additional production evidence was supplied for this analytic.')}</p></div>`;
 }
 
 export async function renderPortfolioV6(main,deps){
@@ -52,9 +52,9 @@ export async function renderPortfolioV6(main,deps){
   }).join('');
 
   main.innerHTML=`<section class="q-page q-v6-portfolio-page q-governed-workspace-page">
-    ${pageHead('Qelly Intelligence · Governed portfolio','Portfolio','Authenticated portfolio records with strict separation between user-supplied holdings and governed market valuation. Missing pricing coverage stays unavailable rather than being replaced with demo marks.',`<a class="q-button q-button--secondary" href="#/instrument-master">Instrument master</a><a class="q-button q-button--primary" href="#/timeseries-lab">Governed reference data</a>`)}${stateBanner()}
+    ${pageHead('Qelly Intelligence · Governed portfolio','Portfolio','Authenticated portfolio records with strict separation between user-supplied holdings and governed market valuation. Missing pricing coverage stays unavailable rather than being replaced with demo marks.',`<a class="q-button q-button--secondary" href="#/portfolio-attribution">Attribution evidence</a><a class="q-button q-button--primary" href="#/timeseries-lab">Governed reference data</a>`)}${stateBanner()}
     <div class="q-v6-deterministic-banner"><span class="q-status">RLS PORTFOLIO</span><p>Portfolio positions may contain user-entered quantity and cost information. A position receives market value, performance, risk or attribution only when a separately governed pricing observation covers the instrument and required period. Qelly does not substitute deterministic fixtures for missing portfolio prices.</p></div>
-    <section class="q-v6-portfolio-kpis">
+    <section class="q-v6-portfolio-kpis" role="list" aria-label="Portfolio summary">
       <div><span>Portfolio</span><strong>${escapeHtml(portfolioName)}</strong><small>${escapeHtml(currency)} reporting currency</small></div>
       <div><span>Positions</span><strong>${positions.length}</strong><small>${quantityCount} with explicit quantity</small></div>
       <div><span>User cost basis</span><strong>${escapeHtml(money(userCost,currency))}</strong><small>sum of supplied position basis where present</small></div>
@@ -63,7 +63,7 @@ export async function renderPortfolioV6(main,deps){
     </section>
     <div class="q-v6-portfolio-layout">
       <section class="q-panel"><div class="q-panel-head"><div><h2>Holdings ledger</h2><p>Persistence and pricing provenance are shown separately for every position.</p></div><span class="q-status q-status--${positions.length?'cached':'unavailable'}">${positions.length} POSITIONS</span></div><div class="q-panel-body q-v6-portfolio-ledger">${rows||'<div class="q-empty-state"><strong>No portfolio positions</strong><p>The authenticated portfolio store contains no holdings. No demo portfolio has been injected.</p></div>'}</div></section>
-      <aside class="q-panel"><div class="q-panel-head"><div><h2>Analytic truth</h2><p>Availability is determined by data coverage, not UI expectations.</p></div></div><div class="q-panel-body q-v6-portfolio-analytics">${panelState('Performance',performance,escapeHtml)}${panelState('Risk',risk,escapeHtml)}${panelState('Attribution',attribution,escapeHtml)}</div></aside>
+      <aside class="q-panel"><div class="q-panel-head"><div><h2>Analytic truth</h2><p>Availability is determined by data coverage, not UI expectations.</p></div></div><div class="q-panel-body q-v6-portfolio-analytics" role="list" aria-label="Portfolio analytics availability">${panelState('Performance',performance,escapeHtml)}${panelState('Risk',risk,escapeHtml)}${panelState('Attribution',attribution,escapeHtml)}</div></aside>
     </div>
     <section class="q-panel"><div class="q-panel-head"><div><h2>Portfolio evidence boundary</h2><p>What Qelly can and cannot prove from the current production data plane.</p></div><span class="q-status q-status--${valuationCoverage===100&&positions.length?'live':'delayed'}">${valuationCoverage===100&&positions.length?'COVERED':'PARTIAL / UNAVAILABLE'}</span></div><div class="q-panel-body"><dl class="q-v6-evidence-list"><dt>Persistence</dt><dd>Authenticated Supabase RLS portfolio records</dd><dt>Holdings</dt><dd>${positions.length?`${positions.length} persisted position record${positions.length===1?'':'s'}`:'No persisted positions'}</dd><dt>Pricing</dt><dd>${pricedPositions.length?`${pricedPositions.length} governed position mark${pricedPositions.length===1?'':'s'}`:'No governed position pricing coverage proven'}</dd><dt>Performance</dt><dd>${escapeHtml(stateOf(performance))}${reasonOf(performance)?` · ${escapeHtml(reasonOf(performance))}`:''}</dd><dt>Risk</dt><dd>${escapeHtml(stateOf(risk))}${reasonOf(risk)?` · ${escapeHtml(reasonOf(risk))}`:''}</dd><dt>Attribution</dt><dd>${escapeHtml(stateOf(attribution))}${reasonOf(attribution)?` · ${escapeHtml(reasonOf(attribution))}`:''}</dd><dt>Execution</dt><dd>Disabled by product constitution</dd></dl></div></section>
   </section>`;
