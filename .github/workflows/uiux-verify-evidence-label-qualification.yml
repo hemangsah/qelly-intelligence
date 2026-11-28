@@ -1,7 +1,7 @@
 name: Qelly Verify evidence-label UI qualification
 on:
   push:
-    branches: [codex/uiux-verify-evidence-label-qualification-v2-nov28]
+    branches: [codex/uiux-verify-border-diagnostic-v3-nov28]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import assert from'node:assert/strict';import{execFileSync}from'node:child_process';
-          const expected=[{"path":"apps/web/public/assets/qelly-verify-product.mjs","blob":"36bccff902ac57957af9a06aaf4ee6e68e031f94"},{"path":"apps/web/public/assets/qelly-v53-verify-convergence.css","blob":"9f3ddd4df9bdf3f1ab30a335a2beffde76430886"},{"path":"scripts/qelly-verify-style-ready-e2e.mjs","blob":"a9a68590212bf6f1a509cbee1b168c98ea5d4606"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          const expected=[{"path":"apps/web/public/assets/qelly-verify-product.mjs","blob":"36bccff902ac57957af9a06aaf4ee6e68e031f94"},{"path":"apps/web/public/assets/qelly-v53-verify-convergence.css","blob":"9f3ddd4df9bdf3f1ab30a335a2beffde76430886"},{"path":"scripts/qelly-verify-style-ready-e2e.mjs","blob":"98419e4f1d9ee07324ac14c73f1f7853d4a42b5d"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
           console.log('QELLY_VERIFY_EVIDENCE_LABEL_SOURCE '+JSON.stringify({candidate:"b4187273be167ed3f163f7b82fd6d76650ffbe71",runner:process.env.GITHUB_SHA,matchedFiles:3,numericalBehaviorChanged:false,reportSchemaChanged:false,newProviders:false,authBehaviorChanged:false,productionAccepted:false}));
           NODE
       - run: npm ci --ignore-scripts
