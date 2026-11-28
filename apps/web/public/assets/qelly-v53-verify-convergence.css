@@ -143,3 +143,7 @@ html[data-product-surface="production"] body #app #main .q-verify-page :is(butto
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance{margin-top:20px}
 html[data-product-surface="production"] body #app #main .q-v53-verify-provenance summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
 @media(max-width:620px){html[data-product-surface="production"] body #app #main .q-v53-verify-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}html[data-product-surface="production"] body #app #main .q-v53-verify-kpis article:nth-child(n){display:block}html[data-product-surface="production"] body #app #main .q-v53-verify-grid{gap:24px}}
+
+/* Verify accessibility floor: canonical hero must remain readable after global production typography. */
+html body #app #main .q-verify-page .q-verify-hero__copy>p:not(.q-verify-kicker){font-size:16px!important;line-height:1.65!important}
+html body #app #main .q-verify-page .q-verify-hero__copy>h1{font-size:clamp(34px,4.4vw,60px)!important;line-height:1.02!important}
