@@ -40,3 +40,7 @@
 /* Import Center owns ordinary surface geometry after global v8 motion decoration. */
 html[data-production-system="v8"] body #app #main .q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-boundary,.q-import-preview,.q-import-errors){border-radius:0!important;box-shadow:none!important}
 html[data-production-system="v8"] body #app #main .q-import-page .q-kpi{border:0!important;background:transparent!important}
+
+/* Import route owns keyboard focus visibility for its interactive staging controls. */
+.q-import-page :where(button,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong)!important;outline-offset:2px!important}
+.q-import-page :where(button,select){min-height:44px}
