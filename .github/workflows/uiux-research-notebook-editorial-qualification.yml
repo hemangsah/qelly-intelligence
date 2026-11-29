@@ -1,0 +1,90 @@
+name: Research notebook-editorial UI qualification
+on:
+  push:
+    branches: [codex/uiux-research-notebook-editorial-qualification-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: research-notebook-editorial
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact Research presentation candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/research-workspace-v2.css","blob":"8a66e2d84f71b11882647fbbc24982b0f4157cf4"},{"path":"scripts/qelly-research-notebook-editorial-e2e.mjs","blob":"aced01eb1d4627d08179957a1530dc40841e8a00"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          assert.equal(execFileSync('git',['rev-parse','HEAD:apps/web/public/assets/routes/research-workspace.mjs'],{encoding:'utf8'}).trim(),'173e598396dee8534733b38e5e9c26987e22a14b');
+          console.log('QELLY_RESEARCH_NOTEBOOK_SOURCE '+JSON.stringify({candidate:"305638aa583960677075a503e331f228fab44351",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedFiles:2,persistenceBodiesChanged:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run existing Research source contracts
+        run: node --test tests/qelly-v53-research-evidence-workspace.test.mjs tests/qelly-external-research-boundary.test.mjs
+      - name: Run existing stylesheet readiness gate
+        run: node scripts/qelly-research-style-readiness-e2e.mjs
+      - name: Execute eight-context notebook/editorial suite
+        run: node scripts/qelly-research-notebook-editorial-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/research-notebook-editorial-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.persistenceBodiesChanged,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.evidenceItems,2);assert.equal(x.externalSources,3);assert.equal(x.editorialList,true);assert.equal(x.persistenceBodiesChanged,false);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          console.log('QELLY_RESEARCH_NOTEBOOK_CAPTURE '+JSON.stringify({candidate:"305638aa583960677075a503e331f228fab44351",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,writes:0,persistenceBodiesChanged:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Research evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-research-notebook-focus preview/research-notebook-editorial-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Research evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-research-notebook-focus preview/research-notebook-editorial-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/research-notebook-editorial-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.persistenceBodiesChanged,false);for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.editorialList,true);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_RESEARCH_NOTEBOOK_READBACK '+JSON.stringify({candidate:"305638aa583960677075a503e331f228fab44351",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
