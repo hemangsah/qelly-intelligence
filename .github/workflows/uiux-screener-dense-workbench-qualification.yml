@@ -1,0 +1,86 @@
+name: Screener dense-workbench UI qualification
+on:
+  push:
+    branches: [codex/uiux-screener-dense-workbench-qualification-v2-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: screener-dense-workbench
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard visual-only Screener candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/screener-lab-v2.css","blob":"c10380744d0e2288f3d74f06c9a031d5e2b6613d"},{"path":"scripts/qelly-screener-dense-workbench-e2e.mjs","blob":"d838afbd53e01cdddd3c43a5f50ce00349c3bf39"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          assert.equal(execFileSync('git',['rev-parse','HEAD:apps/web/public/assets/routes/screener-lab.mjs'],{encoding:'utf8'}).trim(),'0ad1d25eaad3754aa4cf9def424e12ceabf1cd0b');
+          console.log('QELLY_SCREENER_DENSE_SOURCE '+JSON.stringify({candidate:"32b829ec3c46f48ce974b0251df0fe342a3bbbbb",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedFiles:2,connectedUniverse:false,fabricatedRows:0,engineModified:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run deterministic Screener contracts
+        run: node --test tests/public-screener-lab.test.mjs
+      - name: Execute eight-context dense-workbench suite
+        run: node scripts/qelly-screener-dense-workbench-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/screener-dense-workbench-e2e/report.json','utf8'));assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.connectedUniverse,false);assert.equal(r.fabricatedRows,0);assert.equal(r.numericalEngineChanged,false);
+          for(const x of r.results){assert.equal(x.protectedWrites,0);assert.equal(x.layout.overflow,false);assert.equal(x.connectedUniverse,false);assert.equal(x.fabricatedRows,0);assert.equal(x.predicates,3);assert.equal(x.gates,8);assert.ok(x.focus.outline>=2&&x.focus.height>=44);}
+          console.log('QELLY_SCREENER_DENSE_CAPTURE '+JSON.stringify({candidate:"32b829ec3c46f48ce974b0251df0fe342a3bbbbb",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,writes:0,connectedUniverse:false,fabricatedRows:0,engineModified:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Screener evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-screener-dense-focus preview/screener-dense-workbench-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Screener evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-screener-dense-focus preview/screener-dense-workbench-e2e
+      - name: Independently verify Screener report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/screener-dense-workbench-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.connectedUniverse,false);assert.equal(r.fabricatedRows,0);for(const x of r.results){assert.equal(x.protectedWrites,0);assert.equal(x.layout.overflow,false);assert.equal(x.fabricatedRows,0);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_SCREENER_DENSE_READBACK '+JSON.stringify({candidate:"32b829ec3c46f48ce974b0251df0fe342a3bbbbb",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
