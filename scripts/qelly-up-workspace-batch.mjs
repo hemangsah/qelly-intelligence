@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {spawnSync,execFileSync} from 'node:child_process';
 import {mkdir,readFile,readdir,stat,writeFile,lstat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {PNG} from 'pngjs';
+import {validateBatchReport,validateScreenshotNames} from './qelly-up-workspace-batch-contract.mjs';
 import path from 'node:path';
 
 // Run only in a fresh checkout with the existing locked dependencies, matched Chromium
@@ -38,29 +40,26 @@ for(const dir of [output,...evidence]){
 await mkdir(output,{recursive:true});
 const receipts=[];
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
-const widths=[1440,768,390,320],appearances=['dark','light'];
+const prefixes=['portfolio','watchlist','import','import','research','research','research','alert',null,'isolation'];
 try{
- for(const [name,folder,count,writeField] of specs){
+ for(const [index,[name,folder,count,writeField]] of specs.entries()){
   const command='scripts/qelly-'+name+'-e2e.mjs';
   const result=spawnSync(process.execPath,[command],{stdio:'inherit',timeout:15*60*1000,env:{...process.env,QELLY_SCREEN_EVIDENCE_SHA:head,QELLY_EVIDENCE_SOURCE_SHA:head}});
   if(result.error)throw result.error;
   assert.equal(result.status,0,command+' failed');
   const dir=path.join('preview',folder),reportBytes=await readFile(path.join(dir,'report.json')),report=JSON.parse(reportBytes);
-  assert.equal(report.status,'passed',folder);assert.equal(report.sourceSha,head,folder);
-  assert.equal(report.productionAccepted,false,folder);assert.equal(report.results.length,count,folder);
-  const routes=count===16?['alert-center','notification-center']:[''];
-  const expected=routes.flatMap(route=>appearances.flatMap(appearance=>widths.map(width=>[route,appearance,width].join('/')))).sort();
-  const actual=report.results.map(row=>{assert.equal(row[writeField],0,folder+' forwarded writes');return [count===16?row.route:'',row.appearance,row.width].join('/');}).sort();
-  assert.deepEqual(actual,expected,folder+' context matrix');
+  validateBatchReport(report,{head,count,writeField,folder});
   const names=(await readdir(dir)).filter(n=>n.endsWith('.png')).sort();
-  assert.equal(names.length,count,folder+' image count');
-  assert.ok(!names.some(n=>/fail/i.test(n)),folder+' contains failure images');
+  validateScreenshotNames(names,{count,prefix:prefixes[index],folder});
   const images=[];
   for(const name of names){
    const bytes=await readFile(path.join(dir,name));
    assert.ok(bytes.length>24&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),name+' PNG signature');
-   assert.ok(bytes.readUInt32BE(16)>0&&bytes.readUInt32BE(20)>0,name+' PNG dimensions');
-   images.push({name,bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),sha256:sha256(bytes)});
+   const decoded=PNG.sync.read(bytes,{checkCRC:true});
+   assert.ok(decoded.width>0&&decoded.height>0&&decoded.data.length===decoded.width*decoded.height*4,name+' decoded RGBA dimensions');
+   const expectedWidth=Number(name.match(/-(1440|768|390|320)\.png$/)?.[1]);
+   assert.equal(decoded.width,expectedWidth,name+' viewport width');
+   images.push({name,bytes:bytes.length,width:decoded.width,height:decoded.height,sha256:sha256(bytes)});
   }
   receipts.push({suite:name,contexts:count,reportSha256:sha256(reportBytes),images});
  }
