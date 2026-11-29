@@ -13,6 +13,10 @@ export function validateCandidateManifest(manifest){
   assert.ok(!manifest.forbiddenDiffPrefixes.some(prefix=>path.startsWith(prefix)),path);
   assert.match(sha,/^[a-f0-9]{40}$/);
  }
+ const gates=Object.entries(manifest.mandatoryUnchanged);
+ assert.equal(gates.length,14);
+ assert.equal(new Set(gates.map(([path])=>path)).size,14);
+ for(const [path,sha] of gates){assert.ok(!manifest.productFiles[path],'mandatory gate cannot also be a product candidate '+path);assert.match(sha,/^[a-f0-9]{40}$/);}
  assert.equal(manifest.expected.routeCount,72);
  assert.equal(manifest.expected.appearanceContexts,manifest.expected.routeCount*2*2);
  assert.equal(manifest.expected.accessibilityContexts,manifest.expected.routeCount*2*2);
