@@ -1,0 +1,30 @@
+name: Import anonymous denial probe
+on:
+  push:
+    branches: [codex/uiux-import-anonymous-denial-probe-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Observe anonymous denial without accepting it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url='https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/808237908',headers={accept:'application/octet-stream','x-github-api-version':'2022-11-28','user-agent':'qelly-import-anonymous-probe/1.0'},obs=[];
+          for(let i=1;i<=3;i++){const res=await fetch(url,{headers,redirect:'manual',signal:AbortSignal.timeout(30000)});if(res.body)await res.body.cancel().catch(()=>{});obs.push({i,status:res.status,remaining:res.headers.get('x-ratelimit-remaining'),retryAfter:res.headers.get('retry-after'),requestId:res.headers.get('x-github-request-id')});if(i<3)await new Promise(r=>setTimeout(r,1000*i));}
+          const ok=obs.some(x=>x.status===404);let description=(ok?'strict 404 observed | ':'NO strict 404 | ')+obs.map(x=>x.status+'/'+(x.remaining??'?')).join(',');description=description.slice(0,140);
+          const out=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/statuses/'+process.env.GITHUB_SHA,{method:'POST',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'qelly-import-anonymous-probe/1.0'},body:JSON.stringify({state:ok?'success':'error',context:'qelly/import-anonymous-denial-probe',description})});if(!out.ok)throw Error('status '+out.status+' '+await out.text());console.log(JSON.stringify(obs));
+          NODE
