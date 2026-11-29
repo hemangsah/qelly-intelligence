@@ -1,0 +1,53 @@
+name: Theme accessibility file probe
+on:
+  push:
+    branches: [codex/uiux-theme-a11y-file-probe-nov29]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: |
+          python -m pip install --disable-pip-version-check playwright==1.65.0 pillow
+          timeout 5m python -m playwright install chromium
+          chromium_path="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              print(p.chromium.executable_path)
+          PY
+          )"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run canonical accessibility check
+        continue-on-error: true
+        run: python -X utf8 scripts/qelly-accessibility-check.py
+      - name: Guarantee report
+        if: always()
+        run: |
+          mkdir -p validation
+          test -f validation/QELLY_ACCESSIBILITY_REGRESSION.json || printf '%s\n' '{"status":"missing","failed":-1,"results":[],"diagnostic":"harness did not write report"}' > validation/QELLY_ACCESSIBILITY_REGRESSION.json
+      - name: Commit diagnostic JSON to isolated branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';
+          const content=await readFile('validation/QELLY_ACCESSIBILITY_REGRESSION.json');
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/contents/diagnostics/theme-a11y-probe.json',{method:'PUT',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'qelly-theme-file-probe/1.0'},body:JSON.stringify({message:'diagnostic: publish canonical accessibility result',content:content.toString('base64'),branch:process.env.GITHUB_REF_NAME})});
+          if(!res.ok)throw Error('publish '+res.status+' '+await res.text());
+          NODE
