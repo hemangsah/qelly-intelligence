@@ -34,3 +34,8 @@ html[data-product-surface="production"] .skip-link:focus-visible {
   pointer-events: auto !important;
   box-shadow: 0 12px 30px rgba(0,0,0,.28) !important;
 }
+
+/* Account security boundary readability: visual-only, no authentication behavior changes. */
+html[data-product-surface="production"] body #app #main .q-boundary-page :where(.q-page-head p:not(.q-eyebrow),.q-boundary-empty p){font-size:16px!important;line-height:1.6!important}
+html[data-product-surface="production"] body #app #main .q-boundary-page :where(button,.q-button,a[href]){min-height:44px}
+html[data-product-surface="production"] body #app #main .q-boundary-page :where(.q-boundary-empty,.q-panel,.q-record-row){border-radius:0!important;box-shadow:none!important}
