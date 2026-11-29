@@ -1,0 +1,29 @@
+/* Portfolio Analytics v2 — summary rail, positions ledger, explicit truth surfaces. */
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"]{display:grid;gap:24px}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] :where(.q-kpi,.q-panel,.q-v53-evidence-inspector,.q-v53-evidence-activity,.q-record-row){border:0!important;border-radius:0!important;box-shadow:none!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary{display:flex!important;gap:0;overflow-x:auto;padding:4px 0 12px;background:transparent!important;scrollbar-width:thin}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary>.q-kpi{flex:1 0 190px;min-height:0!important;padding:10px 18px 10px 0!important;background:transparent!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary>.q-kpi+.q-kpi{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary .q-kpi-value{font-size:clamp(19px,1.8vw,26px)!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);gap:30px;align-items:start}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-primary{display:grid;gap:28px;min-width:0}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-panel{background:transparent!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-panel-head,.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-panel-body{padding-left:0!important;padding-right:0!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-performance .q-empty-state{min-height:0;padding:14px 0!important;text-align:left;background:transparent!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-risk .q-record-row{padding:12px 0!important;background:transparent!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-risk .q-record-row+.q-record-row{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector{display:grid;gap:0;padding:0!important;background:transparent!important}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector header{display:grid;gap:4px;padding:0 0 12px}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-row{display:grid;gap:4px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-row small{color:var(--q-text-secondary);font-size:11px}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-note{padding-top:12px;color:var(--q-text-secondary);font-size:12px;line-height:1.55}
+.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-activity{display:flex;gap:16px;overflow-x:auto;padding:11px 0!important;background:transparent!important;font-size:11px;white-space:nowrap}
+@media(max-width:900px){.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-workspace{grid-template-columns:1fr}.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector{grid-template-columns:repeat(3,minmax(170px,1fr));overflow-x:auto}.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector header,.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-note{grid-column:1/-1}}
+@media(max-width:560px){.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary>.q-kpi,.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary>.q-kpi+.q-kpi{padding:10px 12px 10px 0!important;border-left:0!important}.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-portfolio-summary>.q-kpi:nth-child(even){padding-left:12px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}.q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector{display:grid;grid-template-columns:1fr;overflow:visible}}
+
+/* Own ordinary Portfolio surfaces after global v8 pointer-card decoration. */
+html[data-production-system="v8"] body #app #main .q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-kpi,
+html[data-production-system="v8"] body #app #main .q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-panel,
+html[data-production-system="v8"] body #app #main .q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-inspector,
+html[data-production-system="v8"] body #app #main .q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-v53-evidence-activity,
+html[data-production-system="v8"] body #app #main .q-governed-workspace-page[data-portfolio-persistence="CLOUD RLS"] .q-record-row{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
