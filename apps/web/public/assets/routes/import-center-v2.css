@@ -1,0 +1,12 @@
+.q-import-summary-rail{display:flex;gap:26px;overflow-x:auto;padding:4px 0 10px;margin-bottom:20px}
+.q-import-summary-rail>div{display:grid;gap:4px;flex:1 0 180px;padding:10px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.q-import-summary-rail span,.q-import-summary-rail small{color:var(--q-text-muted);font-size:11px;line-height:1.45}.q-import-summary-rail span{text-transform:uppercase;letter-spacing:.08em}.q-import-summary-rail strong{font-size:clamp(18px,2vw,26px)}
+.q-import-source{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}.q-import-source>.q-panel-head,.q-import-source>.q-panel-body{padding-left:0!important;padding-right:0!important}
+.q-import-drop{position:relative;display:grid;place-items:center;gap:8px;min-height:170px;padding:24px;border:0;border-radius:0;background:color-mix(in srgb,var(--q-accent) 4%,transparent);text-align:center;cursor:pointer}
+.q-import-drop.is-dragging{background:color-mix(in srgb,var(--q-accent) 10%,transparent)}.q-import-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.q-import-drop:focus-within{outline:3px solid var(--q-focus);outline-offset:4px}.q-import-drop__icon{font-size:28px}.q-import-drop small{color:var(--q-text-muted)}
+.q-import-provenance{display:grid;grid-template-columns:minmax(120px,.4fr) minmax(180px,.6fr) minmax(0,1.3fr);gap:12px;align-items:start;padding:12px 0;border:0;border-radius:0;background:transparent;box-shadow:none}.q-import-provenance span,.q-import-provenance p{color:var(--q-text-muted);font-size:12px}.q-import-provenance p{margin:0;line-height:1.5}.q-import-provenance strong{overflow-wrap:anywhere}
+.q-import-validation__summary{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 0}.q-import-validation__summary small{display:block;color:var(--q-text-muted);margin-top:3px}.q-import-error-list{display:grid;gap:0;margin:0;padding:0;list-style:none}.q-import-error-list li{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:9px 0}.q-import-validation__clean{margin:0;color:var(--q-text-muted)}
+@media(max-width:620px){.q-import-provenance{grid-template-columns:1fr}.q-import-validation__summary{align-items:flex-start;flex-direction:column}}
+
+/* Current-production local-file boundary. */
+.q-import-drop input:focus-visible{outline:0}.q-import-drop:has(input:focus-visible){outline:3px solid var(--q-focus);outline-offset:4px}
