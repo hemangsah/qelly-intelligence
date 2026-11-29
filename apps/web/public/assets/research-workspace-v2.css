@@ -113,3 +113,48 @@ html[data-qelly-research="v2"] .q-research-v2-dialog footer p{max-width:520px;ma
  html[data-qelly-research="v2"] .q-research-v2-dialog header,html[data-qelly-research="v2"] .q-research-v2-dialog footer{align-items:stretch;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){html[data-qelly-research="v2"] #main .q-research-v2-page *{scroll-behavior:auto!important}}
+
+/* Workspace Research: artifact-list hierarchy; governed research logic remains unchanged. */
+html[data-qelly-research="v2"] #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-evidence dl div,.q-research-v2-inspector){border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis{display:flex!important;gap:0!important;overflow-x:auto!important;padding:4px 0 12px;background:transparent!important;scrollbar-width:thin}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis article{flex:1 0 165px!important;min-height:0!important;padding:10px 18px 10px 0!important;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis article+article{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+html[data-qelly-research="v2"] #main .q-research-v2-kpis strong{font-size:clamp(18px,1.7vw,24px)!important}
+html[data-qelly-research="v2"] #main .q-research-v2-command{min-height:0!important;padding:18px 0!important;background:transparent!important;grid-template-columns:76px minmax(0,1fr) max-content!important}
+html[data-qelly-research="v2"] #main .q-research-v2-score{width:68px!important;height:68px!important;box-shadow:none!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel{overflow:visible!important;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-head{padding:18px 0 12px!important;border-bottom:0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-page .q-panel-body{padding:0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-main{gap:28px!important}
+html[data-qelly-research="v2"] #main .q-research-v2-filters{margin:0 0 8px!important;padding:0 0 10px;border-bottom:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence-grid{display:grid!important;grid-template-columns:1fr!important;gap:0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence{display:grid!important;grid-template-columns:minmax(150px,.45fr) minmax(0,1.55fr);gap:8px 24px!important;padding:16px 0!important;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence+.q-research-v2-evidence{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence__head{grid-column:1;grid-row:1/6;display:grid!important;align-content:start!important;justify-items:start!important;gap:7px!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence__head time{margin-left:0!important;text-align:left!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence h3,
+html[data-qelly-research="v2"] #main .q-research-v2-evidence>p,
+html[data-qelly-research="v2"] #main .q-research-v2-evidence>dl,
+html[data-qelly-research="v2"] #main .q-research-v2-evidence>.q-research-v2-method,
+html[data-qelly-research="v2"] #main .q-research-v2-evidence>.q-research-v2-list{grid-column:2}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence dl{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+html[data-qelly-research="v2"] #main .q-research-v2-evidence dl div{padding:8px 0!important;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector{position:sticky;top:84px;display:grid;gap:0!important;padding:0!important;background:transparent!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector>section{padding:14px 0!important}
+html[data-qelly-research="v2"] #main .q-research-v2-inspector>section+section{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+html[data-production-system="v8"][data-qelly-research="v2"] body #app #main .q-research-v2-page :where(.q-research-v2-kpis,.q-research-v2-kpis article,.q-research-v2-command,.q-panel,.q-research-v2-evidence,.q-research-v2-evidence dl div,.q-research-v2-inspector){border-radius:0!important;box-shadow:none!important}
+@media(max-width:900px){
+ html[data-qelly-research="v2"] #main .q-research-v2-command{grid-template-columns:68px minmax(0,1fr)!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-command__actions{grid-column:1/-1!important;justify-content:flex-start!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-inspector{position:static}
+}
+@media(max-width:620px){
+ html[data-qelly-research="v2"] #main .q-research-v2-kpis{display:grid!important;grid-template-columns:1fr 1fr!important;overflow:visible!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-kpis article,html[data-qelly-research="v2"] #main .q-research-v2-kpis article+article{padding:10px 12px 10px 0!important;border-left:0!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-kpis article:nth-child(even){padding-left:12px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-evidence{grid-template-columns:1fr!important;gap:8px!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-evidence__head,html[data-qelly-research="v2"] #main .q-research-v2-evidence h3,html[data-qelly-research="v2"] #main .q-research-v2-evidence>p,html[data-qelly-research="v2"] #main .q-research-v2-evidence>dl,html[data-qelly-research="v2"] #main .q-research-v2-evidence>.q-research-v2-method,html[data-qelly-research="v2"] #main .q-research-v2-evidence>.q-research-v2-list{grid-column:1;grid-row:auto}
+ html[data-qelly-research="v2"] #main .q-research-v2-evidence__head{display:flex!important;flex-wrap:wrap!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-evidence__head time{margin-left:auto!important}
+ html[data-qelly-research="v2"] #main .q-research-v2-evidence dl{grid-template-columns:1fr 1fr!important}
+}
