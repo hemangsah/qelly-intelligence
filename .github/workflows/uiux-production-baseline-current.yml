@@ -1,0 +1,108 @@
+name: Current production UIUX route baseline
+on:
+  push:
+    branches: [codex/uiux-production-baseline-current-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_UIUX_BASE_SHA: 450ce08a20b54c97242a8ccd8ddfef6d821acb36
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: uiux-current-baseline
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - appearance: dark
+            width: 1440
+          - appearance: light
+            width: 1440
+          - appearance: dark
+            width: 390
+          - appearance: light
+            width: 390
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      QELLY_UIUX_APPEARANCE: ${{ matrix.appearance }}
+      QELLY_UIUX_WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact current audit owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[
+            ['scripts/qelly-uiux-production-audit.mjs','dbd1601059428731005fa55f9dde8418d8396edf'],
+            ['apps/web/public/assets/route-registry.mjs','e741b76c9ca0a62071b8ea03b90bd57bad49529d'],
+            ['functions/api/v1/formula-screener.js','2da33e94c01c039297404d864f8c2b1c8d4a3ec2'],
+            ['scripts/qelly-private-evidence-transport.mjs','3d42e13704fb63c7b2d55d455d4428c0b045c84b']
+          ];
+          for(const [path,blob] of expected)assert.equal(execFileSync('git',['hash-object',path],{encoding:'utf8'}).trim(),blob,path);
+          assert.equal(process.env.QELLY_UIUX_BASE_SHA,'450ce08a20b54c97242a8ccd8ddfef6d821acb36');
+          console.log('QELLY_UIUX_CURRENT_OWNER_GUARD '+JSON.stringify({production:process.env.QELLY_UIUX_BASE_SHA,runner:process.env.GITHUB_SHA,routeCount:72,owners:expected.length,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Capture all 72 routes cold and warm
+        run: node scripts/qelly-uiux-production-audit.mjs
+      - name: Validate current context receipt
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+          const x=JSON.parse(await readFile('uiux-audit/receipt.json','utf8'));
+          assert.equal(x.sourceSha,'450ce08a20b54c97242a8ccd8ddfef6d821acb36');assert.equal(x.routeCount,72);assert.equal(x.cases,144);assert.equal(x.captured,144);
+          assert.equal(x.protectedWritesAttempted,0);assert.equal(x.outgoingProtectedWrites,0);assert.equal(x.appearance,process.env.QELLY_UIUX_APPEARANCE);assert.equal(x.width,Number(process.env.QELLY_UIUX_WIDTH));assert.equal(x.productionAcceptance,false);
+          console.log('QELLY_UIUX_CURRENT_CONTEXT '+JSON.stringify(x));
+          NODE
+      - name: Publish exact private context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+          QELLY_EVIDENCE_INCLUDE_HIDDEN: 'true'
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-uiux-current-${{ matrix.appearance }}-${{ matrix.width }} uiux-audit
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact four contexts independently
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/uiux-current"
+          node scripts/qelly-private-evidence-transport.mjs download qelly-uiux-current-dark-1440 "${RUNNER_TEMP}/uiux-current/dark-1440"
+          node scripts/qelly-private-evidence-transport.mjs download qelly-uiux-current-light-1440 "${RUNNER_TEMP}/uiux-current/light-1440"
+          node scripts/qelly-private-evidence-transport.mjs download qelly-uiux-current-dark-390 "${RUNNER_TEMP}/uiux-current/dark-390"
+          node scripts/qelly-private-evidence-transport.mjs download qelly-uiux-current-light-390 "${RUNNER_TEMP}/uiux-current/light-390"
+      - name: Verify 576 current route-load observations
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{join}from'node:path';import{createHash}from'node:crypto';
+          const root=process.env.RUNNER_TEMP+'/uiux-current',expected=[['dark',1440],['light',1440],['dark',390],['light',390]],required=['QELLY_UIUX_ROUTE_AUDIT.csv','QELLY_UIUX_DEFECT_REGISTER.json','QELLY_UIUX_STYLE_OWNERSHIP.json','QELLY_UIUX_PERFORMANCE_BASELINE.json','QELLY_UIUX_THEME_MATRIX.json','QELLY_UIUX_VERSION_LABEL_AUDIT.json','QELLY_UIUX_FIRST_PAINT_AUDIT.json','QELLY_UIUX_BLOCKED_REQUESTS.json'];
+          let pngs=0,artifacts=0,defects=0;const contexts=[];
+          for(const [appearance,width] of expected){const dir=join(root,appearance+'-'+width),files=(await readdir(dir)).sort(),receipt=JSON.parse(await readFile(join(dir,'receipt.json'),'utf8'));assert.equal(receipt.sourceSha,'450ce08a20b54c97242a8ccd8ddfef6d821acb36');assert.equal(receipt.routeCount,72);assert.equal(receipt.cases,144);assert.equal(receipt.captured,144);assert.equal(receipt.protectedWritesAttempted,0);assert.equal(receipt.outgoingProtectedWrites,0);assert.equal(receipt.appearance,appearance);assert.equal(receipt.width,width);for(const name of required){const b=await readFile(join(dir,name));assert.ok(b.length>10,name);artifacts++;}const ds=JSON.parse(await readFile(join(dir,'QELLY_UIUX_DEFECT_REGISTER.json'),'utf8'));assert.ok(Array.isArray(ds));defects+=ds.length;const images=files.filter(x=>x.endsWith('.png'));assert.equal(images.length,144);for(const file of images){const b=await readFile(join(dir,file));assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}pngs+=images.length;contexts.push({appearance,width,defects:ds.length,receiptSha256:createHash('sha256').update(await readFile(join(dir,'receipt.json'))).digest('hex')});}
+          assert.equal(pngs,576);assert.equal(artifacts,32);
+          console.log('QELLY_UIUX_CURRENT_READBACK '+JSON.stringify({production:'450ce08a20b54c97242a8ccd8ddfef6d821acb36',runner:process.env.GITHUB_SHA,contexts,routeLoadObservations:576,pngs,auditArtifacts:artifacts,machineDetectedDefects:defects,protectedWrites:0,independentReadOnlyJob:true,humanVisualAcceptance:false,productionAccepted:false}));
+          NODE
