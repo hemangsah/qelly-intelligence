@@ -1,0 +1,35 @@
+name: Import anonymous denial file probe
+on:
+  push:
+    branches: [codex/uiux-import-anonymous-file-probe-nov29]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Observe anonymous denial
+        run: |
+          node --input-type=module <<'NODE'
+          import{writeFile,mkdir}from'node:fs/promises';await mkdir('diagnostics',{recursive:true});
+          const url='https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/808237908',headers={accept:'application/octet-stream','x-github-api-version':'2022-11-28','user-agent':'qelly-import-anonymous-file-probe/1.0'},observations=[];
+          for(let i=1;i<=5;i++){const res=await fetch(url,{headers,redirect:'manual',signal:AbortSignal.timeout(30000)});if(res.body)await res.body.cancel().catch(()=>{});observations.push({attempt:i,status:res.status,remaining:res.headers.get('x-ratelimit-remaining'),reset:res.headers.get('x-ratelimit-reset'),retryAfter:res.headers.get('retry-after'),requestId:res.headers.get('x-github-request-id')});if(i<5)await new Promise(r=>setTimeout(r,[1000,2000,4000,8000][i-1]));}
+          await writeFile('diagnostics/import-anonymous-probe.json',JSON.stringify({strict404Observed:observations.some(x=>x.status===404),observations,accepted:false},null,2));
+          NODE
+      - name: Commit diagnostic JSON
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';const content=await readFile('diagnostics/import-anonymous-probe.json');
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/contents/diagnostics/import-anonymous-probe.json',{method:'PUT',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'qelly-import-file-probe/1.0'},body:JSON.stringify({message:'diagnostic: publish Import anonymous denial observations',content:content.toString('base64'),branch:process.env.GITHUB_REF_NAME})});
+          if(!res.ok)throw Error('publish '+res.status+' '+await res.text());
+          NODE
