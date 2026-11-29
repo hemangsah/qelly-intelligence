@@ -14,6 +14,8 @@ Live trading, custody, transfers, withdrawals, private-key collection and recove
 
 Qelly Intelligence operates as a sole proprietorship in Nashik, Maharashtra, India, and is registered under Udyam as a micro enterprise in the services sector.
 
+Udyam registration number: **UDYAM-MH-23-0453250**. [Verify on the official Udyam portal](https://www.udyamregistration.gov.in/Udyam_Verify.aspx).
+
 Registration enquiries: [info@qellyintelligence.com](mailto:info@qellyintelligence.com).
 
 ## Runtime
