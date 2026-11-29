@@ -1,0 +1,93 @@
+name: Research artifact-list UI qualification
+on:
+  push:
+    branches: [codex/uiux-research-artifact-list-qualification-v2-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: research-artifact-list
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard visual-only Research candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/research-workspace-v2.css","blob":"072e3bb7825e03a7e0ea4c466338f4e1ac607a6b"},{"path":"scripts/qelly-research-artifact-list-e2e.mjs","blob":"7660eee6da908a0b027c6574cc6dd0b299146558"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          assert.equal(execFileSync('git',['rev-parse','HEAD:apps/web/public/assets/routes/research-workspace.mjs'],{encoding:'utf8'}).trim(),'173e598396dee8534733b38e5e9c26987e22a14b');
+          console.log('QELLY_RESEARCH_ARTIFACT_SOURCE '+JSON.stringify({candidate:"bd66f571f393caec7e41e7e561a3158e96c891ce",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedFiles:2,crudModified:false,persistenceModified:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run existing Research contracts
+        run: node --test tests/qelly-v53-research-evidence-workspace.test.mjs tests/qelly-cloudflare-research-storage.test.mjs tests/qelly-wave-dl-research-history-completeness.test.mjs
+      - name: Verify Research stylesheet readiness lifecycle
+        run: node scripts/qelly-research-style-readiness-e2e.mjs
+      - name: Execute eight-context artifact-list suite
+        run: node scripts/qelly-research-artifact-list-e2e.mjs
+      - name: Preserve style-readiness report beside artifact evidence
+        run: cp preview/research-style-readiness-e2e/report.json preview/research-artifact-list-e2e/style-readiness-report.json
+      - name: Validate combined Research reports
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const root='preview/research-artifact-list-e2e/',r=JSON.parse(await readFile(root+'report.json','utf8')),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.crudModified,false);assert.equal(r.persistenceModified,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.outgoingWrites,0);assert.equal(x.overflow,false);assert.equal(x.evidenceItems,3);assert.equal(x.supporting,1);assert.equal(x.counter,1);assert.equal(x.neutral,1);assert.equal(x.artifactColumns,1);assert.equal(x.decisionHandoff,true);assert.equal(x.historyAvailable,true);assert.equal(x.filterPreserved,true);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          assert.equal(s.status,'passed');assert.equal(s.results.length,4);for(const x of s.results){assert.equal(x.protectedWrites,0);assert.equal(x.overflow,false);assert.equal(x.delayedUnstyledContentWithheld,true);assert.equal(x.failedStyleRemoved,true);assert.equal(x.retryRecovered,true);assert.equal(x.rapidNavigationPreserved,true);}
+          console.log('QELLY_RESEARCH_ARTIFACT_CAPTURE '+JSON.stringify({candidate:"bd66f571f393caec7e41e7e561a3158e96c891ce",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,artifactContexts:8,styleReadinessContexts:4,images:8,writes:0,crudModified:false,persistenceModified:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Research evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-research-artifact-list-focus preview/research-artifact-list-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Research evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-research-artifact-list-focus preview/research-artifact-list-e2e
+      - name: Independently verify Research report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/research-artifact-list-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes),s=JSON.parse(await readFile(root+'style-readiness-report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(s.status,'passed');assert.equal(s.results.length,4);for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.outgoingWrites,0);assert.equal(x.overflow,false);assert.equal(x.artifactColumns,1);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_RESEARCH_ARTIFACT_READBACK '+JSON.stringify({candidate:"bd66f571f393caec7e41e7e561a3158e96c891ce",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,artifactContexts:8,styleReadinessContexts:4,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
