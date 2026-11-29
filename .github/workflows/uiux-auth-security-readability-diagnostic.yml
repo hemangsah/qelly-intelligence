@@ -1,7 +1,7 @@
-name: Auth security readability diagnostic
+name: Auth security readability diagnostic v2
 on:
   push:
-    branches: [codex/uiux-auth-security-readability-diagnostic-nov29]
+    branches: [codex/uiux-auth-security-readability-diagnostic-v2-nov29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,8 +27,15 @@ jobs:
           sudo ln -sf "$chromium_path" /usr/bin/chromium
       - run: npm run build:frontend
       - name: Run instrumented boundary visual matrix
+        continue-on-error: true
         run: node scripts/qelly-auth-security-visual-current-e2e.mjs
+      - name: Guarantee diagnostic report exists
+        if: always()
+        run: |
+          mkdir -p preview/auth-security-visual-current-e2e
+          test -f preview/auth-security-visual-current-e2e/report.json || printf '%s\n' '{"status":"missing","fatalError":{"message":"suite did not write report"}}' > preview/auth-security-visual-current-e2e/report.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: auth-security-readability-diagnostic
           path: preview/auth-security-visual-current-e2e
