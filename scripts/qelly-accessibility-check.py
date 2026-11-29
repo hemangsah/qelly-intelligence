@@ -71,6 +71,8 @@ try:
                 page.on('pageerror', lambda exc, target=errors: target.append(str(exc)))
                 def proxy(route_obj, is_auth=auth, current_route=route):
                     parsed = urlsplit(route_obj.request.url)
+                    if parsed.netloc == 'qelly.test' and parsed.path in ('/', '/index.html') and route_obj.request.resource_type == 'document':
+                        route_obj.fulfill(status=200, headers={'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}, body=INDEX); return
                     if not is_auth and parsed.path == '/api/v1/config':
                         with urllib.request.urlopen(base + '/api/v1/config', timeout=20) as config_response:
                             public_config = json.loads(config_response.read().decode('utf-8'))
@@ -97,8 +99,7 @@ try:
                 page.route('**/*', proxy)
                 failures = []; checks = {}; focus = None
                 try:
-                    page.goto(f'about:blank#/{route}')
-                    page.set_content(INDEX, wait_until='load', timeout=30000)
+                    page.goto(f'https://qelly.test/#/{route}', wait_until='domcontentloaded', timeout=30000)
                     page.wait_for_selector('main#main h1', timeout=15000)
                     page.wait_for_timeout(180)
                     checks = page.evaluate(EVALUATE)
