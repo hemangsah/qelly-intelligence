@@ -1,7 +1,7 @@
-name: Verify Theme Studio Accessibility current production diagnostic v6
+name: Verify Theme Studio Accessibility current production diagnostic v7
 on:
   push:
-    branches: [codex/uiux-verify-theme-accessibility-current-v6-diagnostic-nov29]
+    branches: [codex/uiux-verify-theme-accessibility-current-v7-diagnostic-nov29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,7 +65,13 @@ jobs:
       - name: Run canonical accessibility regression
         continue-on-error: true
         run: python -X utf8 scripts/qelly-accessibility-check.py
+      - name: Guarantee canonical accessibility diagnostic exists
+        if: always()
+        run: |
+          mkdir -p validation
+          test -f validation/QELLY_ACCESSIBILITY_REGRESSION.json || printf '%s\n' '{"status":"missing","failed":-1,"results":[],"diagnostic":"harness did not write report"}' > validation/QELLY_ACCESSIBILITY_REGRESSION.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: verify-theme-canonical-a11y-diagnostic
           path: validation/QELLY_ACCESSIBILITY_REGRESSION.json
