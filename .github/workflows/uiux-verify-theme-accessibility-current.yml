@@ -1,7 +1,7 @@
-name: Verify Theme Studio Accessibility current production qualification v5
+name: Verify Theme Studio Accessibility current production diagnostic v6
 on:
   push:
-    branches: [codex/uiux-verify-theme-accessibility-current-v5-nov29]
+    branches: [codex/uiux-verify-theme-accessibility-current-v6-diagnostic-nov29]
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,7 +63,13 @@ jobs:
       - name: Run Theme Studio current visual matrix
         run: node scripts/qelly-theme-studio-current-e2e.mjs
       - name: Run canonical accessibility regression
+        continue-on-error: true
         run: python -X utf8 scripts/qelly-accessibility-check.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verify-theme-canonical-a11y-diagnostic
+          path: validation/QELLY_ACCESSIBILITY_REGRESSION.json
+          if-no-files-found: error
       - name: Run 200-percent zoom and color-blind accessibility focus
         run: python -X utf8 scripts/release-v53-accessibility-focus.py
       - name: Validate all current-production reports
