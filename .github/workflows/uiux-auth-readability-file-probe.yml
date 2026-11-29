@@ -1,0 +1,46 @@
+name: Auth readability file probe
+on:
+  push:
+    branches: [codex/uiux-auth-readability-file-probe-nov29]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Measure boundary contract
+        continue-on-error: true
+        env:
+          QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+        run: node scripts/qelly-auth-readability-file-probe.mjs
+      - name: Guarantee report
+        if: always()
+        run: |
+          mkdir -p preview/auth-security-visual-current-e2e
+          test -f preview/auth-security-visual-current-e2e/report.json || printf '%s\n' '{"status":"missing","fatalError":{"message":"suite did not write report"}}' > preview/auth-security-visual-current-e2e/report.json
+      - name: Commit diagnostic JSON to isolated branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';
+          const content=await readFile('preview/auth-security-visual-current-e2e/report.json');
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/contents/diagnostics/auth-readability-probe.json',{method:'PUT',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'qelly-auth-file-probe/1.0'},body:JSON.stringify({message:'diagnostic: publish Auth readability probe result',content:content.toString('base64'),branch:process.env.GITHUB_REF_NAME})});
+          if(!res.ok)throw Error('publish '+res.status+' '+await res.text());
+          NODE
