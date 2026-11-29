@@ -11,3 +11,43 @@
 @media(prefers-reduced-motion:reduce){.q-ar-page *{scroll-behavior:auto!important;transition:none!important}.q-ar-page button:hover{transform:none}}
 
 .q-ar-page button{min-height:44px}.q-ar-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* Alert Rules — workbench-first, boxless, and explicit about absent saved rules/activity. */
+html[data-production-system="v8"] body #app #main .q-ar-page{gap:24px;padding:28px 30px 64px}
+html[data-production-system="v8"] body #app #main .q-ar-page :where(.q-ar-hero,.q-ar-hero aside,.q-ar-boundary,.q-ar-snapshot article,.q-ar-workbench,.q-ar-gates,.q-ar-anatomy,.q-ar-protocol,.q-ar-handoffs,.q-ar-live-boundary,.q-ar-live-row,.q-ar-form-group,.q-ar-receipt,.q-ar-result,.q-ar-receipt-grid article,.q-ar-trace,.q-ar-gates article,.q-ar-anatomy article,.q-ar-protocol li,.q-ar-footer){border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-ar-hero{grid-template-columns:minmax(0,1.65fr) minmax(250px,.55fr);gap:32px;padding:18px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-hero h1{font-size:clamp(38px,4.5vw,64px)!important}
+html[data-production-system="v8"] body #app #main .q-ar-hero aside{padding:18px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-boundary{padding:14px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-summary-rail{display:flex!important;gap:0;overflow-x:auto;padding:4px 0 12px;scrollbar-width:thin}
+html[data-production-system="v8"] body #app #main .q-ar-summary-rail article{flex:1 0 180px;min-height:0!important;padding:11px 18px 11px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-summary-rail article+article{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+html[data-production-system="v8"] body #app #main .q-ar-live-boundary{display:grid;gap:0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-live-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-live-row+.q-ar-live-row{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+html[data-production-system="v8"] body #app #main .q-ar-live-row div{display:grid;grid-template-columns:minmax(130px,.35fr) minmax(150px,.35fr) minmax(260px,1fr);gap:16px;align-items:baseline}
+html[data-production-system="v8"] body #app #main .q-ar-live-row span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--q-muted)}
+html[data-production-system="v8"] body #app #main .q-ar-live-row strong{font-size:14px}
+html[data-production-system="v8"] body #app #main .q-ar-live-row p{font-size:13px;line-height:1.5;color:var(--q-muted)}
+html[data-production-system="v8"] body #app #main .q-ar-live-row b{font-size:11px;letter-spacing:.08em;color:var(--q-muted)}
+html[data-production-system="v8"] body #app #main .q-ar-workbench,
+html[data-production-system="v8"] body #app #main .q-ar-gates,
+html[data-production-system="v8"] body #app #main .q-ar-anatomy,
+html[data-production-system="v8"] body #app #main .q-ar-protocol,
+html[data-production-system="v8"] body #app #main .q-ar-handoffs{background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-workbench>header,
+html[data-production-system="v8"] body #app #main .q-ar-gates>header,
+html[data-production-system="v8"] body #app #main .q-ar-handoffs>header{padding-left:0!important;padding-right:0!important}
+html[data-production-system="v8"] body #app #main .q-ar-workbench-grid{gap:28px}
+html[data-production-system="v8"] body #app #main .q-ar-workbench-grid form,
+html[data-production-system="v8"] body #app #main .q-ar-receipt{padding-left:0!important;padding-right:0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-form-group{background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-ar-form-group>div{padding-left:0!important;padding-right:0!important}
+html[data-production-system="v8"] body #app #main .q-ar-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong)!important;outline-offset:3px!important}
+@media(max-width:760px){
+ html[data-production-system="v8"] body #app #main .q-ar-page{padding:14px 12px 48px}
+ html[data-production-system="v8"] body #app #main .q-ar-hero{grid-template-columns:1fr}
+ html[data-production-system="v8"] body #app #main .q-ar-summary-rail{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}
+ html[data-production-system="v8"] body #app #main .q-ar-summary-rail article,html[data-production-system="v8"] body #app #main .q-ar-summary-rail article+article{padding:11px 12px 11px 0!important;border-left:0!important}
+ html[data-production-system="v8"] body #app #main .q-ar-live-row div{grid-template-columns:1fr;gap:5px}
+}
