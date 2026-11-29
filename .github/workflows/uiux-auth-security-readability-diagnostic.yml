@@ -1,0 +1,43 @@
+name: Auth security readability diagnostic
+on:
+  push:
+    branches: [codex/uiux-auth-security-readability-diagnostic-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run instrumented boundary visual matrix
+        run: node scripts/qelly-auth-security-visual-current-e2e.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: auth-security-readability-diagnostic
+          path: preview/auth-security-visual-current-e2e
+          if-no-files-found: error
+      - name: Enforce unchanged acceptance after artifact publication
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/auth-security-visual-current-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed',JSON.stringify(r.fatalError));
+          assert.equal(r.results.length,8);
+          NODE
