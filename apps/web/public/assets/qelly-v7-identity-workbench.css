@@ -243,3 +243,12 @@ html[data-product-surface="production"] :where(.q-structured-calculator,.q-indic
 @media(prefers-reduced-motion:reduce){
   html[data-product-surface="production"] :where(.q-auth-page,.q-v6-account-page,.q-calculator-workbench-page,.q-indicator-workbench-page) *{transition:none!important;animation:none!important}
 }
+
+
+/* Current-production identity boundary readability: presentation only. */
+html[data-product-surface="production"] #main[data-v53-route="account-recovery"] .q-page-head>div>p:not(.q-eyebrow),
+html[data-product-surface="production"] #main[data-v53-route="passkey-center"] .q-page-head>div>p:not(.q-eyebrow),
+html[data-product-surface="production"] #main[data-v53-route="security-setup"] .q-page-head>div>p:not(.q-eyebrow){
+  font-size:16px!important;
+  line-height:1.6!important;
+}
