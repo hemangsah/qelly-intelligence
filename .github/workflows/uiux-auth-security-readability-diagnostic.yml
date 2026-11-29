@@ -1,10 +1,11 @@
-name: Auth security readability diagnostic v2
+name: Auth security readability diagnostic v3
 on:
   push:
-    branches: [codex/uiux-auth-security-readability-diagnostic-v2-nov29]
+    branches: [codex/uiux-auth-security-readability-diagnostic-v3-nov29]
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: write
 jobs:
   diagnostic:
     runs-on: ubuntu-24.04
@@ -34,6 +35,19 @@ jobs:
         run: |
           mkdir -p preview/auth-security-visual-current-e2e
           test -f preview/auth-security-visual-current-e2e/report.json || printf '%s\n' '{"status":"missing","fatalError":{"message":"suite did not write report"}}' > preview/auth-security-visual-current-e2e/report.json
+      - name: Publish compact Auth diagnostic status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/auth-security-visual-current-e2e/report.json','utf8'));
+          const f=r.fatalError||{};let description=r.status==='passed'?'passed':[(f.routeName||'unknown'),(f.appearance||'?')+'/'+(f.width||'?'),String(f.message||'failed')].join(' | ');description=description.slice(0,140);
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/statuses/'+process.env.GITHUB_SHA,{method:'POST',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json'},body:JSON.stringify({state:r.status==='passed'?'success':'error',context:'qelly/auth-readability-diagnostic',description})});
+          if(!res.ok)throw Error('status publish '+res.status+' '+await res.text());
+          console.log(description);
+          NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
