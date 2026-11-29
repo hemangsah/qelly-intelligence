@@ -18,11 +18,12 @@ test('live-terminal gate retains convergence diagnostics after an early stop',as
   assert.match(source,/if-no-files-found: error/);
 });
 
-test('GitHub Pages deploy retains convergence diagnostics only after the gate actually ran',async()=>{
-  const source=await workflow('github-pages-mirror.yml');
-  assert.match(source,/id: convergence/);
+test('retired mirror cannot replace required canonical convergence diagnostics',async()=>{
+  const source=await workflow('live-terminal.yml');
   assert.match(source,/node scripts\/wait-for-cloudflare-runtime-convergence\.mjs/);
-  assert.match(source,/if: always\(\) && steps\.convergence\.outcome != 'skipped'/);
   assert.match(source,/dist\/live-public-verification\/http/);
   assert.match(source,/if-no-files-found: error/);
+  assert.doesNotMatch(source,/MIRROR_URL|github-live-markets/);
+  const policy=JSON.parse(await readFile(new URL('../docs/operations/qelly-hosting-policy.json',import.meta.url),'utf8'));
+  assert.equal(policy.githubPages.status,'retired');assert.equal(policy.githubPages.userAuthorized,true);assert.equal(policy.releaseIdentity.supabaseRequired,true);
 });

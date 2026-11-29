@@ -1,0 +1,45 @@
+{
+  "schema": "qelly.production-hosting-policy/1.0",
+  "effectiveClientDate": "2026-11-20",
+  "repository": "hemangsah/qelly-intelligence",
+  "repositoryVisibility": "private",
+  "paidUsageBudgetUsd": 0,
+  "canonicalHost": "https://terminal.qellyintelligence.com",
+  "deploymentProvider": "Cloudflare Pages",
+  "githubPages": {
+    "status": "retired",
+    "requiredReleaseTarget": false,
+    "userAuthorized": true,
+    "reason": "Private Pages unavailable under the retained zero-spend account policy"
+  },
+  "releaseIdentity": {
+    "supabaseRequired": true,
+    "independentReadBackRequired": true
+  },
+  "evidence": {
+    "transport": "github-private-release-assets",
+    "fullBrowserPublicationRequired": true,
+    "sourceRunAttemptDigestBindingRequired": true
+  },
+  "securityChecksRequired": true,
+  "productModelProviderAuthChangesAllowed": false,
+  "securityPolicy": {
+    "engine": "Semgrep Community Edition 1.186.0",
+    "kind": "fixed-production-baseline-nonregression",
+    "userAuthorized": true,
+    "authorizationDate": "2026-11-20",
+    "baseline": "2f43f258e425dc18135332429f3f5bcff3af6bf2",
+    "legacyAlerts": 1448,
+    "legacyScanGaps": 28,
+    "ruleCount": 201,
+    "ruleCommit": "a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2",
+    "newAlertsBlock": true,
+    "newScanGapsBlock": true,
+    "unexplainedCoverageLossBlocks": true,
+    "changedFilesBehindLegacyGapsRequireReview": true,
+    "rawBacklogRetained": true,
+    "independentPrivateReadBackRequired": true,
+    "codeqlEquivalent": false,
+    "cleanSecurityAudit": false
+  }
+}

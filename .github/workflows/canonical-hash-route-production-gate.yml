@@ -13,10 +13,14 @@ concurrency:
   group: qelly-canonical-hash-routes-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
   verify-hash-routes:
     name: Verify canonical hash routes
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 25
     env:
       PUBLIC_URL: https://terminal.qellyintelligence.com
@@ -25,6 +29,7 @@ jobs:
       - name: Checkout exact release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 1
       - name: Set up Node
@@ -42,11 +47,10 @@ jobs:
         run: node scripts/verify-canonical-hash-routes.mjs
       - name: Upload route and convergence evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: ./.github/actions/private-evidence-upload
         with:
           name: qelly-canonical-hash-routes-${{ github.sha }}
           path: |
             dist/canonical-hash-route-verification
             dist/live-public-verification/http
           if-no-files-found: error
-          retention-days: 14

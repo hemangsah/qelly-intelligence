@@ -1,0 +1,27 @@
+name: Publish private UI evidence
+description: Publish immutable source-bound evidence into a private non-latest prerelease
+inputs:
+  name:
+    required: true
+    description: Exact evidence bundle name
+  path:
+    required: true
+    description: One or more controlled cloud evidence paths
+  if-no-files-found:
+    default: warn
+    description: Reject or report empty evidence
+  include-hidden-files:
+    default: 'false'
+    description: Explicit hidden evidence inclusion
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        QELLY_EVIDENCE_NAME: ${{ inputs.name }}
+        QELLY_EVIDENCE_PATHS: ${{ inputs.path }}
+        QELLY_EVIDENCE_INCLUDE_HIDDEN: ${{ inputs.include-hidden-files }}
+        QELLY_EVIDENCE_IF_EMPTY: ${{ inputs.if-no-files-found }}
+        QELLY_EVIDENCE_GROUP: capture
+      run: node scripts/qelly-private-evidence-transport.mjs upload "$QELLY_EVIDENCE_NAME" "$QELLY_EVIDENCE_PATHS"

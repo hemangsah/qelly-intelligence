@@ -1,0 +1,464 @@
+{
+  "schema": "qelly.evidence.nontransport-step-contract/1.0",
+  "qualifiedProductionSource": "2f43f258e425dc18135332429f3f5bcff3af6bf2",
+  "originalSteps": 114,
+  "steps": [
+    {
+      "name": "Checkout exact evidence head",
+      "sha256": "193469d4e5c57ffd03047986c3c0031410631e9793dd96ce3bc27d11d032319b"
+    },
+    {
+      "name": "Guard exact evidence head",
+      "sha256": "088bb9c8e350c40521867d6715f2e38bc815b69661762e47780e70c476e8502e"
+    },
+    {
+      "name": "Set up Node",
+      "sha256": "fff300e62a1f1a897450b039bfa0d76980400a640753847fe5f2f0b1bab2340e"
+    },
+    {
+      "name": "Set up Python",
+      "sha256": "8023cdda4631e8d6f99412fb125b59ae8a25088a9241f259caa31ba5d6ecd5c3"
+    },
+    {
+      "name": "Install locked application dependencies",
+      "sha256": "e5791fe67a5b79f3f0c43510f447f44e6982efebad0085b12d932b62641e6c33"
+    },
+    {
+      "name": "Install isolated visual evidence runtime",
+      "sha256": "66113afda64336ca0e1fdc3bc3216995de20ae26afb1592347aa4591d7dbff2e"
+    },
+    {
+      "name": "Validate exact production artifact before browser capture",
+      "sha256": "84dd9de4dddf998d676b2efc7107d58f7d1b8caff5bd569c533d6d99b8e29f93"
+    },
+    {
+      "name": "Verify Decision chart readability and keyboard-selected range contrast",
+      "sha256": "e58c314b0b7a9b1896824e8dc264fdc8eb7c5bb5144d4728a4562133e9df7e6d"
+    },
+    {
+      "name": "Validate30 chart contexts10 keyboard selections and14 images",
+      "sha256": "a1a8ad9baa4d3bb131bc5cf7649ce33e0f63cef42d880425d144e502b598e8ee"
+    },
+    {
+      "name": "Verify owned Service Readiness surfaces and customer provenance",
+      "sha256": "490abc4bedf3e8e219657bc26389dd583b8bbf8632fa168802ef3ace347fbe08"
+    },
+    {
+      "name": "Verify Theme Studio and Persona owned surfaces and readable identity",
+      "sha256": "8b4db9e3160503f314b6c13a180a96d88c292ffba4dae174b5e324628b11ce01"
+    },
+    {
+      "name": "Independently validate theme focused report before upload",
+      "sha256": "e98e7b92e85df7e2c501c546142dd21cc5cb52a40b1b316164514005406f76de"
+    },
+    {
+      "name": "Verify governed operations surfaces and preserved evidence interactions",
+      "sha256": "8873b3c1742f6e5ae36b771a78b23c6c94f68394d76001652d54ed796712e3be"
+    },
+    {
+      "name": "Independently validate operations contexts and seventy screenshots",
+      "sha256": "a30c927b5772262d871fb9f2baa22e0629588937799f66cf82c8f0378211da2c"
+    },
+    {
+      "name": "Verify shared unavailable capability surfaces and retry boundaries",
+      "sha256": "6dfc762125deec41ed3dff9c9088897bac844f3b521531123cb383a98342532d"
+    },
+    {
+      "name": "Independently validate capability contexts and fifty-six screenshots",
+      "sha256": "3b2887980c20c87231e984c5b961aa58a3600d7f5370bed8008388c10a2cbdf6"
+    },
+    {
+      "name": "Verify owned Verification style readiness and method-state readability",
+      "sha256": "3257334aba2643180c12e5978031cc49d2d217649795606fcaf58c20cfd82a9e"
+    },
+    {
+      "name": "Independently validate Verification contexts and twenty-four screenshots",
+      "sha256": "a769b9d4e09edacf8f460c746507f427ceb1ee59c4143a0013c0e86ea62b694b"
+    },
+    {
+      "name": "Verify default boundary surfaces, controls and preserved unavailable truth",
+      "sha256": "fb1f15a44fff9a00055c3148ac5fc2d3a5bd9652aee30446ac5f8d62b5f9586e"
+    },
+    {
+      "name": "Independently validate boundary focused report before upload",
+      "sha256": "9e68d99ce289b5028c2330bb4a57f71b41ca678f2d404936f5a76c9686eea270"
+    },
+    {
+      "name": "Verify DEX evidence listener ownership across48 completed visits",
+      "sha256": "08175c5636bcd95fe65d26c020ec7c1f98e03979ea98a02cdc6a78e42fea793b"
+    },
+    {
+      "name": "Independently validate DEX lifecycle source and fault evidence",
+      "sha256": "01e89b6cb0e77d0131c821d7ef49d93ecf95032df321670d01aaa6f5ee5fb788"
+    },
+    {
+      "name": "Verify source-owned Decision typography and lifecycle label clearance",
+      "sha256": "55778ab3716870f6a0fbe987ac870dce5bce31235ae135967e0c69ea12ac03cd"
+    },
+    {
+      "name": "Independently validate Decision font source and48 image checksums",
+      "sha256": "b302f3789b07d1bb57f6f09da40ca3af2db4af8f13f4bd70b0e2868bc5449024"
+    },
+    {
+      "name": "Verify canonical public recovery names and keyboard Retry",
+      "sha256": "1a25ccab2342c227b596e5f79f23c21a88b1189925463b5dc3eb6a096cd53b52"
+    },
+    {
+      "name": "Independently validate public recovery visual contract and32 images",
+      "sha256": "7790a4102655438b3a9ef912a6067d329d5b8e5c1ada39520923262074b12656"
+    },
+    {
+      "name": "Verify primary Decision setup hierarchy, expert navigation and actual plot clearance",
+      "sha256": "84b581b0a3656b6508efad86f2d80f189605532eed062e1896e0d7252918c79d"
+    },
+    {
+      "name": "Independently validate primary setup research parity and30 image checksums",
+      "sha256": "3665d96b056c8d798890fed6c31dbe8694a72e266c7477332a4577b0c51aa166"
+    },
+    {
+      "name": "Verify status navigation and access-page URL alignment",
+      "sha256": "8c4488e9b643c356612a35999f9682f460bca915de63a699cec1f9c30055a378"
+    },
+    {
+      "name": "Verify structured anonymous workspace boundaries",
+      "sha256": "590fdf56dfcdfc9b35805d9bd3dbcd52ffb9aa36102fef3686a440029dcee5e2"
+    },
+    {
+      "name": "Verify borderless Account presentation with isolated identity fixtures",
+      "sha256": "a123fba3a83e66c4f2ba83d57255b0d1be2564f9c74ca25656ebce0e907aa2e0"
+    },
+    {
+      "name": "Measure bounded assistant formatter work without model execution",
+      "sha256": "5987291caf92f32a36eb1a25decdd82c857cee347dc0cf3a8aee0d6b36925905"
+    },
+    {
+      "name": "Verify safe structured assistant responses without model execution",
+      "sha256": "e83a5a7cc845c1f57bfa37b110347e86eb21032a9efa5a8ac3b6b726ce84064a"
+    },
+    {
+      "name": "Validate complete structured-response presentation evidence",
+      "sha256": "196214f2502c03d7a69db5bce6e848763dda0d50ec8a4e7c3d8ccf12c1f5744e"
+    },
+    {
+      "name": "Verify Theme Studio with the current overview contract",
+      "sha256": "425b5fffef2d704ef98e6362ebcfde718a571e6c822b609bd84cc3e7ea390fe7"
+    },
+    {
+      "name": "Verify delayed Theme modules preserve destination ownership",
+      "sha256": "66bdff9884b5fa4e7a96dda99f91d348826756d09d494d9e5abba9f4d7d3b9f5"
+    },
+    {
+      "name": "Verify DEX Retry cancellation and destination route ownership",
+      "sha256": "dc8b9c211c068c02185361f9dde7a1be89cbe40d249978e16e77f4e76083cc7c"
+    },
+    {
+      "name": "Verify source-owned DEX controls and governed research interactions",
+      "sha256": "c624b8fa273881a28b92645eb04dffd4d5feef2c057bb936edf7cac31d6e9487"
+    },
+    {
+      "name": "Verify Decision selected-range interaction",
+      "sha256": "625b51998c382dd6dce30b5b45b6486cf8aa67dc27afbce093076a9b59c93344"
+    },
+    {
+      "name": "Verify open About presentation and existing capability truth",
+      "sha256": "5d0d2cfb5db0ec96aa58ca33a4c889b59ba49a85a1632318d0b7fcb341cd2a44"
+    },
+    {
+      "name": "Verify Market borderless surfaces and control continuity",
+      "sha256": "67136c29aaf5bbfd6891d85c242bdf1f115689cd4241538aa1754e4345597537"
+    },
+    {
+      "name": "Verify chart plot clearance and keyboard Chat access",
+      "sha256": "da079cbaf70cb7aaac2eeb1fe58db74561ee2fa0dd2a29672bcb2bdd81f7415d"
+    },
+    {
+      "name": "Verify Market embedded chart clearance and keyboard access",
+      "sha256": "b0ca4c9d5a2d00d66e30e2e4cf978d2d98860e65bed3d83f309f948709a8e9ee"
+    },
+    {
+      "name": "Verify research family light contrast and structured borderless surfaces",
+      "sha256": "addcf70ce0f033795bfe8ff2d19c88bbb3f47802e5e2246ae269c0e24eddae56"
+    },
+    {
+      "name": "Verify Filing light contrast and borderless research surfaces",
+      "sha256": "18687971e5cac61413e0c33d3251015a125b39dd8470b604c7ce4c5c22cebf79"
+    },
+    {
+      "name": "Verify primary Decision answer before controls and help",
+      "sha256": "629c3fbec32bd4608508d1090343d69765164ba848c634bcfb719812bc176f1f"
+    },
+    {
+      "name": "Verify workspace stylesheet delay, cache, failure and retry",
+      "sha256": "4ae657b71528eae373669318ce78e2aa6db4219592cca3acd583f855ecf05617"
+    },
+    {
+      "name": "Verify calculator discovery capability and borderless surfaces",
+      "sha256": "8ea42d089f8a7f3867e93e76f47ad299e286b2681aea183d61febf395d88dd89"
+    },
+    {
+      "name": "Verify public workspace light contrast and borderless surfaces",
+      "sha256": "d2fe5a9f193c0c5a3e550869c39953f816f9e1a485f16b76d4956a2059fdedad"
+    },
+    {
+      "name": "Verify Decision retail hierarchy and preserved expert evidence",
+      "sha256": "73a75b192c957d1f180df0f88f33ae1fa2d635b6e3df89d899e300ec043a9b16"
+    },
+    {
+      "name": "Verify empty private workspace surfaces with isolated read fixtures",
+      "sha256": "5e4f2f88cb33cf73d11e23e0d93309ac5bbf21e3b4c262a4bd1dcd7ab6378824"
+    },
+    {
+      "name": "Verify DEX style delay, cache, failure, Retry and cancelled navigation",
+      "sha256": "4781a183b3056c6bf62626fedf2642e1b2ef375e54aab4f3d9967642fbb4289d"
+    },
+    {
+      "name": "Verify both Market Network stylesheet boundaries and navigation recovery",
+      "sha256": "8f4b9dbbfc773ed56c72676ecf06b70fd73f3255a19a67f06a1628f2910528e1"
+    },
+    {
+      "name": "Verify remaining route stylesheet lifecycle in isolated UI contexts",
+      "sha256": "3d06cae543532df6dbdd7f57e64c4b991b00ecde5348efff23f4fea15a5c0058"
+    },
+    {
+      "name": "Verify discovery ordinary surfaces and preserved research controls",
+      "sha256": "4164a1572db0c52475fed121941222c98dcf8c49b584583658cf22fbbbc83923"
+    },
+    {
+      "name": "Verify discovery styles, recovery and cancelled research navigation",
+      "sha256": "54169a89a5e6ddb606e9243b8c21764e21b05903df5122b9da598c467e1df89b"
+    },
+    {
+      "name": "Verify chart research surfaces, keyboard and stylesheet recovery",
+      "sha256": "0eeee3b996e3f32a3bd45bb9b46a5743f5cb4f7a098d0244e2c26492f1de5a25"
+    },
+    {
+      "name": "Verify specialist styles, recovery and cancelled research navigation",
+      "sha256": "2382c08051ae7107974ede5b0b65076ea0ea83ff59ff41b3ac96b256dac7dcb9"
+    },
+    {
+      "name": "Verify tool identifiers preserve selected market instrument",
+      "sha256": "74fac1cd669ba80db50ae45c2bcdedd0395c73f192bca42c401947d7b24ee304"
+    },
+    {
+      "name": "Verify Research style delay, cache, failure, retry and route cancellation",
+      "sha256": "610a915d4549c184402085b181814f8eedf88bfba70651e85cd75db4ca1a9341"
+    },
+    {
+      "name": "Verify tools library surfaces, continuity and stylesheet recovery",
+      "sha256": "b9aeb874ec467dbff660cbae0d22416f62c2be32bff0be73a5f74c2394c42515"
+    },
+    {
+      "name": "Verify quantitative tool detail surfaces and stylesheet recovery",
+      "sha256": "dbada3ac01f19845fe8567a9306bddea588f4723fdcc2d11c04275316858cdd3"
+    },
+    {
+      "name": "Verify global chat keyboard focus and mobile containment",
+      "sha256": "e1d28c4f525615fb14f825aacd4b363b7a841aaa0dc8d94a4f94929ff4c79901"
+    },
+    {
+      "name": "Verify canonical brand tokens and engine ownership",
+      "sha256": "17d9e7c419760b39104836ae7313b5f756686b9641c69f131c83a1f5fc224687"
+    },
+    {
+      "name": "Measure pinned baseline and corrected tooltip observer work",
+      "sha256": "d0c255a720f4a0ff2311f113633238d3020be989fcd3e2e8ee103bd942e5559b"
+    },
+    {
+      "name": "Verify boxless Asset Dossier geometry and existing volume evidence",
+      "sha256": "8fb4241fc481bd444c7dad57720855eae9da1c89ab29ce40cc6794c1def23f5c"
+    },
+    {
+      "name": "Measure shell annotation feedback and external-update behavior",
+      "sha256": "0948917587bbe51278c8134dfbd5d0e29dac774f433ff8c5589a255f3b8a8e5e"
+    },
+    {
+      "name": "Verify open Feature Universe directory and local search",
+      "sha256": "301773eff5297549f4a8f4df124b5c6953bdb11fc108262392eab3f849b5a774"
+    },
+    {
+      "name": "Verify MT5 open report presentation and stylesheet readiness",
+      "sha256": "678584f3eac88cb236d58f501d159ee958acea5d3c22a354fc6bf045c24811ea"
+    },
+    {
+      "name": "Verify converter open presentation and preserved cost scenarios",
+      "sha256": "d6d93d7a8c20b5e523f66382529cae0289150b7e3d74740319bd1c244672240e"
+    },
+    {
+      "name": "Compare original CSS imports and consolidated cascade",
+      "sha256": "962a64be23d8326e1f34f46951f3331809e1dbfb27b341229fbe483d876f2b63"
+    },
+    {
+      "name": "Verify closed feature drawer paint, focus and responsive state",
+      "sha256": "caa00e92bc50995ad27076f9b14d355818b5ceb958120155a00a909ac146358a"
+    },
+    {
+      "name": "Verify open Verification surfaces and governed interactions",
+      "sha256": "0a1553442b85237adea42760157d9ec3224833cdaaad89bb68e0ef1d627e8997"
+    },
+    {
+      "name": "Verify governed crypto reference model",
+      "sha256": "5c53362e687ff18e0318956965d365839c998ca30cdb7122b6f7bfda42e137e7"
+    },
+    {
+      "name": "Verify crypto converter coverage, failure and responsive states",
+      "sha256": "b81ba344cea09a6e9d655837a61e484507730bbaefee52f10fd6d139fe4f1dcb"
+    },
+    {
+      "name": "Verify compact desktop Decision actions and preserved expert depth",
+      "sha256": "b75f39dadae4d9cc3b08a1206eef93d821a02d5622bc69184604e9146dc873b0"
+    },
+    {
+      "name": "Verify chart-first Decision presentation and expert depth",
+      "sha256": "fecc969f9b1b5e79319597cbb93764daee154a5676c243364afc1d4f5f453c55"
+    },
+    {
+      "name": "Verify static evidence table clearance and keyboard Chat access",
+      "sha256": "9cc7797c57b691541fbd49cd20f40544dddd6568422f9c2875cdb238323e9412"
+    },
+    {
+      "name": "Verify header pointer travel, keyboard, touch and search geometry",
+      "sha256": "e0db04da14e808b01614493e03692cbe2aa4c119e812bd8cecb9ed4cb692f021"
+    },
+    {
+      "name": "Verify exact deployed header with actual governed responses",
+      "sha256": "960a4147bfea83de5a26e1eabec495e3ffb2432829086e0d945b8c63a5b127bf"
+    },
+    {
+      "name": "Verify exact deployed header at actual browser zoom",
+      "sha256": "81111e736fd33c9264bd843695e05fddf6d54b717e541f5c687370af48a88efb"
+    },
+    {
+      "name": "Verify owned global header shadow states without adding cascade layers",
+      "sha256": "fc9138a1c97b8e1b00b3db28fde0509da74bece199751d88b7d35505f5c43a0b"
+    },
+    {
+      "name": "Validate16 header shadow images and23 invalid-report variants",
+      "sha256": "1deb09870718baadfd43c9737202b4a4d477b9359168f03a87c739bc01eab76a"
+    },
+    {
+      "name": "Verify DEX research interactions and unavailable data boundaries",
+      "sha256": "f2ffc734776108ef17320c00149882a46302f0eda179a6ca7979d3c254ec897d"
+    },
+    {
+      "name": "Verify exact deployed DEX with actual governed responses",
+      "sha256": "b2810b844ee6bdaf0cc294ddb517cf8df1e661ab26819d42313cb040d0ee00fa"
+    },
+    {
+      "name": "Verify signed calculator scenarios and input boundaries",
+      "sha256": "4c81fe60cb4341e28503abd79fb6e18e30c74883ae3983b48b2b7e364e84b926"
+    },
+    {
+      "name": "Verify identity linking consent and fail-closed profile controls",
+      "sha256": "0487521070b4bafc03254706885723141334b944824c954b432a846ae46ddd31"
+    },
+    {
+      "name": "Verify Market Pulse daily ECB reference provenance",
+      "sha256": "6373625ceb96cb2741f05653a424b711e7702df4f6cfd67c9c7b4aa9b7f44dce"
+    },
+    {
+      "name": "Validate cold and warm first-paint stability",
+      "sha256": "4e756559fd63fd07a27a9befa0480b39f6f9beae1ef1a95a1e85f5ef203eaebd"
+    },
+    {
+      "name": "Verify account-owned readability, wrappers and read-only hover",
+      "sha256": "a4d8621b30d8d3f3ff6c9013e31e545b36a4ef70b57b292b49135db8bd4c015d"
+    },
+    {
+      "name": "Verify governed DEX typography and all inherited interactions",
+      "sha256": "16d69586aa5f98c24f0012c1ae2cb86aa41f6f2a6245b0f8817da049617a8cc0"
+    },
+    {
+      "name": "Verify governed source comparison, mobile access and draft context",
+      "sha256": "dcc5326b4612b41a60d36cf816b704b70633a80e4a2bb9833f37aaf2f6dbd612"
+    },
+    {
+      "name": "Capture every registered route in both themes at desktop and mobile widths",
+      "sha256": "8768eeb7edc9d9732207f20418fe3ab3aaf49f37434983ccbd060707cf3ed042"
+    },
+    {
+      "name": "Verify local MT5 HTML and XLSX upload interactions",
+      "sha256": "e6e9404e0513de2450118e0d6752045cb2fd1529f80598d1f383d6522b8c58aa"
+    },
+    {
+      "name": "Validate accessibility and responsive interaction contracts",
+      "sha256": "e6813f50a83ffb1043cff4258c5b1b48620cad1dead5e1a8447bfa9fc77673a1"
+    },
+    {
+      "name": "Verify screenshot and archive contract",
+      "sha256": "db93224df5eff85d1b85e180af41cb2170d8d56a609e1aff7d037dd456d0a57e"
+    },
+    {
+      "name": "Checkout exact validator source",
+      "sha256": "b04a4d6dc466871b4b533e1b1203c6ab9f643ad0ea54bf7482e267ab07262c08"
+    },
+    {
+      "name": "Guard exact validator head",
+      "sha256": "5196300095d38e1bd451b4da56710f4896238684a6ea59e1bd912098fa14e145"
+    },
+    {
+      "name": "Set up Node",
+      "sha256": "5c7401f3d02e44310c78d8b65a05949063183d8fef230581d2e41ee3fe0f5b5b"
+    },
+    {
+      "name": "Independently verify published theme context and checksum evidence",
+      "sha256": "0b88198e857301fe5429dd8ce1d95dbc0288f8622789eee1c1b278b8469a8787"
+    },
+    {
+      "name": "Verify published operations report and image checksums",
+      "sha256": "8a6bca27f20dc7814c2fb8804e3b265e4141e0f755494aef11a505db1a4ae62c"
+    },
+    {
+      "name": "Verify published capability report and image checksums",
+      "sha256": "7b9f1b6f61f2246be915210acf5895f608181730d8c19e7c0c6d6fa853c8d695"
+    },
+    {
+      "name": "Verify published Verification report and all image checksums",
+      "sha256": "eac2860991a3bb5b3d8e27f7ad5369a8eee565eca52f36058da196b73b077205"
+    },
+    {
+      "name": "Independently verify published boundary context and checksum evidence",
+      "sha256": "8ab8fa27db56f9b8627c08129d308c04e23ed23249c366062434af61c6bb36c2"
+    },
+    {
+      "name": "Independently recheck published DEX lifecycle evidence",
+      "sha256": "5a7b7dee5d7e7dcdc48c10629aa85e21192e5c0bbbf74b278704620dd79bc50b"
+    },
+    {
+      "name": "Independently recheck Decision typography and all48 published images",
+      "sha256": "1dfbfb00adc6d1d42f3386b32e42a663bb27f9040b132ab97b953b7a12e00132"
+    },
+    {
+      "name": "Independently recheck published recovery visual evidence and32 images",
+      "sha256": "31dc22a55ec9b1649f2c6eaf1360df7529200c47d5de228767463ec852e4929b"
+    },
+    {
+      "name": "Independently recheck primary setup and all30 published images",
+      "sha256": "a30f38ba30379c9c6a695a14bbced9c0686ce1d732bb94bfddbcb2e418930dad"
+    },
+    {
+      "name": "Independently recheck owned header states and all16 published image checksums",
+      "sha256": "19ed546e933d725ac6351cb3b5d41c44c6a6982577668164b58cd6ffd6f288d1"
+    },
+    {
+      "name": "Independently verify all14 chart readability image checksums",
+      "sha256": "f51d62c27afb1fdee2bfc6d8aabc86ecfb362dcf2651acba3e3331f8cd08419c"
+    },
+    {
+      "name": "Independently verify64 DEX typography images and69 malformed-report variants",
+      "sha256": "f28deebfb628f184e00b1adceec6cc1cb1bb0cd616d6e4e9eb54bcc718f67d39"
+    },
+    {
+      "name": "Independently decode72 comparison images and reject61 invalid reports",
+      "sha256": "84820242657174d6b172cd87bfde375055bfc79f8d05136df3ad2ca8df40b282"
+    },
+    {
+      "name": "Independently validate published account states and decoded images",
+      "sha256": "775701ae789fa7fc9498a65c449f03975a533781884f29c44c7ed240d19111b1"
+    },
+    {
+      "name": "Verify all checksums and inherited acceptance contracts",
+      "sha256": "170775b6b96a63fdc974964df91be1b2e8a42a8bee5b37fdcaf9741163dd290b"
+    }
+  ],
+  "sourceProductFilesChanged": false
+}

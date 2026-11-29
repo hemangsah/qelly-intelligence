@@ -1,21 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,access} from 'node:fs/promises';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 
-test('Pages workflow deploys the release-line production mirror instead of static preview handoff',async()=>{
-  const workflow=await read('.github/workflows/github-pages-mirror.yml');
-  assert.match(workflow,/branches: \[release\/qelly-global-public-beta\]/);
-  assert.match(workflow,/QELLY_GITHUB_PAGES_MIRROR: 'true'/);
-  assert.match(workflow,/QELLY_STATIC_VISUAL_PREVIEW: 'false'/);
-  assert.match(workflow,/QELLY_PUBLIC_API_BASE_URL: https:\/\/terminal\.qellyintelligence\.com/);
-  assert.match(workflow,/path: dist\/frontend/);
-  assert.match(workflow,/Verify canonical API permits read-only mirror CORS/);
-  assert.match(workflow,/name: qelly-github-pages-release/);
-  assert.equal((workflow.match(/if: github\.event_name != 'pull_request'/g)||[]).length,3);
-  assert.doesNotMatch(workflow,/environment:\s*\n\s+name: github-pages\s*$/m);
-  assert.doesNotMatch(workflow,/build-pages-canonical-handoff|dist\/pages-canonical|sanitize-pages-artifact/);
+test('the user-authorized private hosting policy retires the unavailable GitHub Pages publisher only',async()=>{
+  const policy=JSON.parse(await read('docs/operations/qelly-hosting-policy.json'));
+  assert.equal(policy.repositoryVisibility,'private');assert.equal(policy.paidUsageBudgetUsd,0);
+  assert.equal(policy.canonicalHost,'https://terminal.qellyintelligence.com');
+  assert.equal(policy.githubPages.status,'retired');assert.equal(policy.githubPages.requiredReleaseTarget,false);assert.equal(policy.githubPages.userAuthorized,true);
+  assert.equal(policy.releaseIdentity.supabaseRequired,true);assert.equal(policy.releaseIdentity.independentReadBackRequired,true);assert.equal(policy.securityChecksRequired,true);
+  await assert.rejects(access(new URL('../.github/workflows/github-pages-mirror.yml',import.meta.url)),{code:'ENOENT'});
+  for(const name of ['public-runtime.yml','canonical-hash-route-production-gate.yml','browser-e2e.yml','security.yml','production-foundation-services.yml'])assert.ok((await read('.github/workflows/'+name)).length>0);
 });
 
 test('frontend builder has an explicit no-auth GitHub public mirror mode',async()=>{

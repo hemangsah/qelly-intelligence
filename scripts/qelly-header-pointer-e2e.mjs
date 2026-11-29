@@ -3,17 +3,18 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {startServer} from './release-a5-evidence-server.mjs';
+import {resolveHeaderPreview} from './qelly-header-preview-resolution.mjs';
 const live=process.env.QELLY_HEADER_LIVE==='true',actualZoom=process.env.QELLY_HEADER_ACTUAL_ZOOM==='true';
 const out=actualZoom?'preview/header-zoom-e2e':live?'preview/header-live-e2e':'preview/header-pointer-e2e';await mkdir(out,{recursive:true});
 const server=live?null:await startServer({port:0,host:'127.0.0.1'}),browser=await chromium.launch({headless:true,executablePath:process.env.QELLY_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const results=[];let activePage=null,blockedWrites=0;
+let previewDeployment=null;
 let site=server?'http://127.0.0.1:'+server.port:'https://terminal.qellyintelligence.com';
 if(live){
  const sha=process.env.QELLY_SCREEN_EVIDENCE_SHA;assert.match(sha||'',/^[a-f0-9]{40}$/);
  if(process.env.QELLY_HEADER_PREVIEW==='true'){
-  const response=await fetch('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/commits/'+sha+'/check-runs',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'}});assert.equal(response.status,200);
-  const checks=await response.json(),check=checks.check_runs.find(c=>c.name==='Cloudflare Pages'&&c.conclusion==='success');
-  const id=check?.details_url?.match(/pages\/view\/qelly-intelligence\/([a-f0-9]{8})-/)?.[1];assert.ok(id,'Exact preview deployment check missing');site='https://'+id+'.qelly-intelligence.pages.dev';
+  previewDeployment=await resolveHeaderPreview({repository:process.env.GITHUB_REPOSITORY,sha,token:process.env.GH_TOKEN});site=previewDeployment.site;
+  console.log('QELLY_HEADER_PREVIEW_RESOLVED '+JSON.stringify(previewDeployment));
  }
  let matched=false;for(let attempt=0;attempt<60;attempt++){try{const r=await fetch(site+'/qelly-release.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});matched=r.ok&&(await r.json()).releaseSha===sha;}catch{}if(matched)break;await new Promise(r=>setTimeout(r,10000));}assert.equal(matched,true,'Exact public release identity required');
 }
@@ -82,4 +83,4 @@ try{
   await page.screenshot({path:out+'/header-'+appearance+'-mobile.png'});results.push({appearance,width:390,touchDirectoryNavigation:true,toolsReachable:true,decisionReachable:true});await context.close();
  }
 }catch(error){const diagnostic={status:'failed',error:error.stack,results,ui:await activePage?.evaluate(()=>({focus:document.activeElement?.outerHTML,categories:[...document.querySelectorAll('[data-product-category-toggle]')].map(n=>({text:n.textContent,expanded:n.getAttribute('aria-expanded')}))})).catch(()=>null)};console.error(JSON.stringify(diagnostic));await writeFile(out+'/report.json',JSON.stringify(diagnostic,null,2)+'\n');throw error;}finally{for(const context of zoomContexts)await context.close().catch(()=>{});await browser.close();if(server){await new Promise(resolve=>server.server.close(resolve));await new Promise(resolve=>server.evidenceUpstream.server.close(resolve));}}
-await writeFile(out+'/report.json',JSON.stringify({status:'passed',sourceSha:process.env.QELLY_SCREEN_EVIDENCE_SHA,transitions:300,results,site,live,actualZoom,blockedWrites,outgoingWrites:0,boundary:'Viewport mode is not browser zoom; actualZoom mode verifies Chromium tab zoom and corresponding dimensions. Live mode uses actual governed responses, exact release identity and aborts all writes; isolated mode uses the evidence fixture.'},null,2)+'\n');console.log(JSON.stringify({status:'passed',transitions:300,cases:results.length}));
+await writeFile(out+'/report.json',JSON.stringify({status:'passed',sourceSha:process.env.QELLY_SCREEN_EVIDENCE_SHA,transitions:300,results,site,previewDeployment,live,actualZoom,blockedWrites,outgoingWrites:0,boundary:'Viewport mode is not browser zoom; actualZoom mode verifies Chromium tab zoom and corresponding dimensions. Live mode uses actual governed responses, exact release identity and aborts all writes; isolated mode uses the evidence fixture.'},null,2)+'\n');console.log(JSON.stringify({status:'passed',transitions:300,cases:results.length}));

@@ -11,9 +11,12 @@ test('every remote workflow action is immutable, including optional and dispatch
   }
   assert.deepEqual(failures,[]);
 });
-test('CodeQL initialization and analysis consume the same immutable action release',async()=>{
-  const source=await readFile(new URL('security.yml',root),'utf8');
-  const init=source.match(/github\/codeql-action\/init@([0-9a-f]{40})/);
-  const analyze=source.match(/github\/codeql-action\/analyze@([0-9a-f]{40})/);
-  assert.ok(init);assert.ok(analyze);assert.equal(init[1],analyze[1]);
+test('approved private security gate retains pinned rules, least privilege and independent readback',async()=>{
+ const source=await readFile(new URL('security.yml',root),'utf8');
+ assert.ok(!source.includes('codeql-action'));assert.ok(!source.includes('security-events: write'));assert.ok(!source.includes('continue-on-error'));
+ assert.match(source,/semgrep==1\.186\.0/);assert.match(source,/a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2/);assert.match(source,/ref: 2f43f258e425dc18135332429f3f5bcff3af6bf2/);
+ assert.match(source,/QELLY_SECURITY_SOURCE_SHA:/);assert.match(source,/QELLY_EVIDENCE_SOURCE_SHA:/);assert.match(source,/SEMGREP_SEND_METRICS: 'off'/);
+ for(const job of ['analyze','publish-security-review','verify-security-review'])assert.ok(source.includes('  '+job+':'));
+ assert.match(source,/node scripts\/qelly-private-security-review-bundle\.mjs verify/);assert.match(source,/node scripts\/qelly-private-security-qualification\.mjs/);
+ const policy=JSON.parse(await readFile(new URL('../../docs/operations/qelly-hosting-policy.json',root),'utf8'));assert.equal(policy.securityPolicy.userAuthorized,true);assert.equal(policy.securityPolicy.legacyAlerts,1448);assert.equal(policy.securityPolicy.legacyScanGaps,28);assert.equal(policy.securityPolicy.codeqlEquivalent,false);
 });
