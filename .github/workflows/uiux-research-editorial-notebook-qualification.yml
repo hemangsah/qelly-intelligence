@@ -1,0 +1,92 @@
+name: Research editorial-notebook UI qualification
+on:
+  push:
+    branches: [codex/uiux-research-editorial-notebook-qualification-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: research-editorial-notebook
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact Research presentation candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/research-workspace-v2.css","blob":"76bcf690733746dcc6ba1e7d5c7eb942e9485cfe"},{"path":"apps/web/public/assets/routes/research-workspace.mjs","blob":"67addf263fe8f977abc1dcfbf7366d5146dc13b8"},{"path":"scripts/qelly-research-editorial-notebook-e2e.mjs","blob":"c6b815cec8942505d05bcbc4c092ea554564e832"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_RESEARCH_NOTEBOOK_SOURCE '+JSON.stringify({candidate:"93d78bb7e614cd61f80b7edeba8f724a34fe052e",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedFiles:3,backendCrudChanged:false,readinessScoringChanged:false,sourceBoundaryChanged:false,productionAccepted:false}));
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - name: Build exact candidate frontend
+        run: npm run build:frontend
+      - name: Run existing Research workspace truth contracts
+        run: node --test tests/part20-workspace-portfolio.test.mjs
+      - name: Execute eight-context Research editorial notebook suite
+        run: node scripts/qelly-research-editorial-notebook-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/research-editorial-notebook-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          assert.equal(r.backendCrudChanged,false);assert.equal(r.readinessScoringChanged,false);assert.equal(r.sourceBoundaryChanged,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.evidenceRecords,2);assert.equal(x.sourceRows,3);assert.equal(x.filterPreserved,true);assert.equal(x.stylesheetBeforeContent,true);assert.equal(x.executionChanged,false);assert.ok(x.focus.width>=2&&x.focus.height>=40);}
+          console.log('QELLY_RESEARCH_NOTEBOOK_CAPTURE '+JSON.stringify({candidate:"93d78bb7e614cd61f80b7edeba8f724a34fe052e",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,writes:0,backendCrudChanged:false,readinessScoringChanged:false,sourceBoundaryChanged:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Research notebook evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-research-editorial-notebook-focus preview/research-editorial-notebook-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Research notebook evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-research-editorial-notebook-focus preview/research-editorial-notebook-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/research-editorial-notebook-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.backendCrudChanged,false);assert.equal(r.readinessScoringChanged,false);assert.equal(r.sourceBoundaryChanged,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.filterPreserved,true);assert.equal(x.stylesheetBeforeContent,true);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_RESEARCH_NOTEBOOK_READBACK '+JSON.stringify({candidate:"93d78bb7e614cd61f80b7edeba8f724a34fe052e",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
