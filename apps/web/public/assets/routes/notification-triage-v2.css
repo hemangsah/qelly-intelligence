@@ -18,3 +18,48 @@
 @media(max-width:430px){.q-nt-hero h1{font-size:40px}.q-nt-snapshot{grid-template-columns:1fr}.q-nt-snapshot article{padding:17px}.q-nt-workbench h2,.q-nt-gates h2,.q-nt-anatomy h2,.q-nt-protocol h2,.q-nt-handoffs h2{font-size:24px}.q-nt-gates>header{flex-direction:column}.q-nt-receipt-grid,.q-nt-protocol ol{grid-template-columns:1fr}.q-nt-trace li{align-items:flex-start;flex-direction:column}.q-nt-trace li strong{text-align:left}}
 
 .q-nt-page button{min-height:44px}.q-nt-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* Notifications — inbox truth boundary + list-like triage, without fabricated messages. */
+html[data-production-system="v8"] body #app #main .q-nt-page{gap:24px;padding:28px 30px 64px}
+html[data-production-system="v8"] body #app #main .q-nt-page :where(.q-nt-hero,.q-nt-hero aside,.q-nt-boundary,.q-nt-snapshot article,.q-nt-workbench,.q-nt-gates,.q-nt-anatomy,.q-nt-protocol,.q-nt-handoffs,.q-nt-inbox-boundary,.q-nt-inbox-row,.q-nt-group,.q-nt-receipt,.q-nt-result,.q-nt-receipt-grid article,.q-nt-trace,.q-nt-gates article,.q-nt-lanes article,.q-nt-origin,.q-nt-protocol li,.q-nt-footer){border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-nt-hero{grid-template-columns:minmax(0,1.65fr) minmax(250px,.55fr);gap:32px;padding:18px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-hero h1{font-size:clamp(38px,4.5vw,64px)!important}
+html[data-production-system="v8"] body #app #main .q-nt-hero aside{padding:18px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-boundary{padding:14px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-summary-rail{display:flex!important;gap:0;overflow-x:auto;padding:4px 0 12px;scrollbar-width:thin}
+html[data-production-system="v8"] body #app #main .q-nt-summary-rail article{flex:1 0 180px;padding:11px 18px 11px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-summary-rail article+article{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-boundary{display:grid;gap:0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-row{display:grid;grid-template-columns:minmax(150px,.32fr) 90px minmax(260px,1fr);gap:18px;align-items:baseline;padding:13px 0;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-row+.q-nt-inbox-row{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-row span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--q-muted)}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-row strong{font-size:15px}
+html[data-production-system="v8"] body #app #main .q-nt-inbox-row p{font-size:13px;line-height:1.5;color:var(--q-muted)}
+html[data-production-system="v8"] body #app #main .q-nt-workbench,
+html[data-production-system="v8"] body #app #main .q-nt-gates,
+html[data-production-system="v8"] body #app #main .q-nt-anatomy,
+html[data-production-system="v8"] body #app #main .q-nt-protocol,
+html[data-production-system="v8"] body #app #main .q-nt-handoffs{background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-workbench>header,
+html[data-production-system="v8"] body #app #main .q-nt-gates>header,
+html[data-production-system="v8"] body #app #main .q-nt-handoffs>header{padding-left:0!important;padding-right:0!important}
+html[data-production-system="v8"] body #app #main .q-nt-grid{gap:28px}
+html[data-production-system="v8"] body #app #main .q-nt-grid form,
+html[data-production-system="v8"] body #app #main .q-nt-receipt{padding-left:0!important;padding-right:0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-group{background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-group>div{padding-left:0!important;padding-right:0!important}
+html[data-production-system="v8"] body #app #main .q-nt-lanes{gap:0}
+html[data-production-system="v8"] body #app #main .q-nt-lanes article{grid-template-columns:minmax(130px,.5fr) auto minmax(180px,1fr);padding:12px 0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-nt-lanes article+article{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+html[data-production-system="v8"] body #app #main .q-nt-lanes p{grid-column:auto!important}
+html[data-production-system="v8"] body #app #main .q-nt-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong)!important;outline-offset:3px!important}
+@media(max-width:760px){
+ html[data-production-system="v8"] body #app #main .q-nt-page{padding:14px 12px 48px}
+ html[data-production-system="v8"] body #app #main .q-nt-hero{grid-template-columns:1fr}
+ html[data-production-system="v8"] body #app #main .q-nt-summary-rail{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}
+ html[data-production-system="v8"] body #app #main .q-nt-summary-rail article,html[data-production-system="v8"] body #app #main .q-nt-summary-rail article+article{padding:11px 12px 11px 0!important;border-left:0!important}
+ html[data-production-system="v8"] body #app #main .q-nt-inbox-row{grid-template-columns:1fr auto;gap:5px 12px}
+ html[data-production-system="v8"] body #app #main .q-nt-inbox-row p{grid-column:1/-1}
+ html[data-production-system="v8"] body #app #main .q-nt-lanes article{grid-template-columns:1fr auto}
+ html[data-production-system="v8"] body #app #main .q-nt-lanes p{grid-column:1/-1!important}
+}

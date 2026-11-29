@@ -1,0 +1,89 @@
+name: Notification inbox-boundary qualification
+on:
+  push:
+    branches:
+      - codex/uiux-notification-inbox-boundary-qualification-nov29
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: notification-inbox-boundary
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact notification candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/notification-center.mjs","blob":"e53558d260ded1bddfffb3880172418a5cdd186c"},{"path":"apps/web/public/assets/routes/notification-triage-v2.css","blob":"95812d990e7c2c2f7820ea020a0af2bb92ddd4b7"},{"path":"scripts/qelly-notification-inbox-boundary-e2e.mjs","blob":"32b01a85e8efce34e1d9c09b3be3231d1567231e"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_NOTIFICATION_INBOX_BOUNDARY_SOURCE '+JSON.stringify({candidate:"a29d7acb1af56694258c361c10c99d88774f1288",runner:process.env.GITHUB_SHA,productionBase:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",inboxFabricated:false,deliveryFabricated:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run public notification truth contract
+        run: node --test tests/public-notification-triage.test.mjs
+      - name: Run eight-context notification UI
+        run: node scripts/qelly-notification-inbox-boundary-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/notification-inbox-boundary-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.inboxFabricated,false);assert.equal(r.deliveryFabricated,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.connectedInbox,false);assert.equal(x.persistedNotifications,0);assert.equal(x.unreadNotifications,0);assert.equal(x.deliveryReceiptsVerified,0);assert.equal(x.inboxFabricated,false);assert.equal(x.deliveryFabricated,false);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          console.log('QELLY_NOTIFICATION_INBOX_BOUNDARY_CAPTURE '+JSON.stringify({candidate:"a29d7acb1af56694258c361c10c99d88774f1288",runner:process.env.GITHUB_SHA,contexts:8,images:8,writes:0,inboxFabricated:false,deliveryFabricated:false,productionAccepted:false}));
+          NODE
+      - name: Publish private notification evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-notification-inbox-boundary-focus preview/notification-inbox-boundary-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private notification evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-notification-inbox-boundary-focus preview/notification-inbox-boundary-e2e
+      - name: Independent notification readback
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/notification-inbox-boundary-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.inboxFabricated,false);assert.equal(r.deliveryFabricated,false);
+          for(const x of r.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.connectedInbox,false);assert.equal(x.persistedNotifications,0);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png'));assert.equal(pngs.length,8);
+          for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_NOTIFICATION_INBOX_BOUNDARY_READBACK '+JSON.stringify({candidate:"a29d7acb1af56694258c361c10c99d88774f1288",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
