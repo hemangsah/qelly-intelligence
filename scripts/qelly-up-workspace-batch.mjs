@@ -29,6 +29,7 @@ const specs=[
  ['research-notebook-editorial','research-notebook-editorial-e2e',8,'writes'],
  ['alert-rules-operational-boundary','alert-rules-operational-boundary-e2e',8,'writes'],
  ['attention-workspaces','attention-workspaces-e2e',16,'protectedWrites'],
+ ['screener-dense-workbench','screener-dense-workbench-e2e',8,'protectedWrites'],
  ['up-workspace-route-isolation','up-workspace-route-isolation-e2e',8,'protectedWrites']
 ];
 const output='preview/up-workspace-batch';
@@ -40,7 +41,7 @@ for(const dir of [output,...evidence]){
 await mkdir(output,{recursive:true});
 const receipts=[];
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
-const prefixes=['portfolio','watchlist','import','import','research','research','research','alert',null,'isolation'];
+const prefixes=['portfolio','watchlist','import','import','research','research','research','alert',null,'screener','isolation'];
 try{
  for(const [index,[name,folder,count,writeField]] of specs.entries()){
   const command='scripts/qelly-'+name+'-e2e.mjs';

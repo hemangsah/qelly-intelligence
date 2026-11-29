@@ -12,9 +12,10 @@ const results=[];
 const specs=[
  {route:'about-qelly',root:'.q-about-v2-page',targets:'.q-about-v2-page h1'},
  {route:'alert-center',root:'.q-ar-page',targets:'.q-ar-hero,.q-ar-snapshot article,.q-ar-workbench,.q-ar-live-row'},
- {route:'notification-center',root:'.q-nt-page',targets:'.q-nt-hero,.q-nt-snapshot article,.q-nt-workbench'}
+ {route:'notification-center',root:'.q-nt-page',targets:'.q-nt-hero,.q-nt-snapshot article,.q-nt-workbench'},
+ {route:'screener-lab',root:'.q-sc-page',targets:'.q-sc-hero,.q-sc-snapshot article,.q-sc-workbench'}
 ];
-const styles=['/assets/routes/portfolio-analytics-v2.css','/assets/routes/workspace-watchlist-v2.css','/assets/routes/import-center-v2.css','/assets/research-workspace-v2.css','/assets/routes/alert-rules-v2.css','/assets/routes/notification-triage-v2.css'];
+const styles=['/assets/routes/portfolio-analytics-v2.css','/assets/routes/workspace-watchlist-v2.css','/assets/routes/import-center-v2.css','/assets/research-workspace-v2.css','/assets/routes/alert-rules-v2.css','/assets/routes/notification-triage-v2.css','/assets/routes/screener-lab-v2.css'];
 async function visit(page,spec,appearance){
  await page.evaluate(route=>{location.hash='/'+route;},spec.route);
  await page.locator(spec.root).waitFor();
@@ -56,6 +57,7 @@ try{
    for(const spec of specs)before[spec.route]=await visit(page,spec,appearance);
    // Retain every private/public workspace stylesheet simultaneously; no private data is loaded.
    for(const path of styles)await page.addStyleTag({url:origin+path});
+   await page.evaluate(()=>{document.documentElement.dataset.qellyResearch='v2';});
    const after={};
    for(const spec of [...specs].reverse()){
     after[spec.route]=await visit(page,spec,appearance);

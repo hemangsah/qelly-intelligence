@@ -53,3 +53,10 @@ html[data-production-system="v8"] body #app #main .q-ar-live-row b{font-size:11p
 html[data-production-system="v8"] body #app #main .q-ar-page :where(.q-ar-live-boundary,.q-ar-live-row){border:0!important;border-radius:0!important;box-shadow:none!important}
 @media(max-width:760px){html[data-production-system="v8"] body #app #main .q-ar-live-row div{grid-template-columns:minmax(0,1fr);gap:5px}}
 @media(max-width:430px){html[data-production-system="v8"] body #app #main .q-ar-live-row{grid-template-columns:minmax(0,1fr);gap:6px}html[data-production-system="v8"] body #app #main .q-ar-live-row div{min-width:0;overflow-wrap:anywhere}}
+
+/* Preserve the existing mandatory Workspace Family ordinary-surface and contrast contract. */
+html[data-production-system="v8"] body #app #main .q-ar-page :is(.q-ar-hero,.q-ar-hero aside,.q-ar-boundary,.q-ar-snapshot article,.q-ar-workbench,.q-ar-gates,.q-ar-protocol,.q-ar-footer,.q-ar-receipt,.q-ar-form-group,.q-ar-group,.q-ar-rules,.q-ar-rule,.q-ar-receipt-grid article,.q-ar-receipt dl div,.q-ar-trace,.q-ar-result,.q-ar-origin,.q-ar-inspector){border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-ar-page .q-ar-hero aside{background:var(--q-surface-elevated)!important;padding:22px!important}
+html[data-production-system="v8"] body #app #main .q-ar-page .q-ar-hero aside p{color:var(--q-muted)!important}
+html[data-production-system="v8"] body #app #main .q-ar-page .q-ar-snapshot article+article{background-image:linear-gradient(color-mix(in srgb,var(--q-text) 10%,transparent),color-mix(in srgb,var(--q-text) 10%,transparent))!important;background-size:1px 70%!important;background-position:left center!important;background-repeat:no-repeat!important}
+@media(max-width:760px){html[data-production-system="v8"] body #app #main .q-ar-page .q-ar-snapshot article:nth-child(odd){background-image:none!important}}
