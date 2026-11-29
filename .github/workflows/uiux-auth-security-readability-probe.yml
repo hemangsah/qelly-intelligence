@@ -1,0 +1,44 @@
+name: Auth readability probe
+on:
+  push:
+    branches: [codex/uiux-auth-security-readability-probe-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Measure unchanged Auth visual contract
+        env:
+          QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+        run: node scripts/qelly-auth-security-readability-probe.mjs
+      - name: Publish measured result as commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/auth-security-visual-current-e2e/report.json','utf8')),f=r.fatalError||{};
+          let description=r.status==='passed'?'passed 8 contexts / 3 routes':[(f.routeName||'unknown'),(f.appearance||'?')+'/'+(f.width||'?'),String(f.message||'failed')].join(' | ');description=description.slice(0,140);
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/statuses/'+process.env.GITHUB_SHA,{method:'POST',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'qelly-auth-readability-probe/1.0'},body:JSON.stringify({state:r.status==='passed'?'success':'error',context:'qelly/auth-readability-probe',description})});
+          if(!res.ok)throw Error('status '+res.status+' '+await res.text());
+          console.log(description);
+          NODE
