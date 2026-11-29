@@ -186,3 +186,30 @@ html,body{max-width:100%;overflow-x:hidden}
 .q-boundary-page .q-button--ghost{--q-boundary-action-background:transparent}
 .q-boundary-page .q-button--primary{--q-boundary-action-background:#711632}
 html[data-production-system="v8"] body #app #main .q-boundary-page :is(.q-page-head,.q-page-actions,.q-button:not(:focus-visible)){background:var(--q-boundary-action-background,transparent)!important;box-shadow:none!important;backdrop-filter:none}
+
+/* Auth/account/security visual-only boundary ownership. Inputs retain their existing bordered affordance. */
+html body #app #main > .q-page.q-boundary-page > .q-page-head p:not(.q-eyebrow),
+html body #app #main > .q-page.q-boundary-page .q-boundary-head p,
+html body #app #main > .q-page.q-boundary-page .q-boundary-empty p{
+  font-size:16px!important;
+  line-height:1.6!important;
+}
+html body #app #main > .q-page.q-boundary-page > .q-page-head h1{
+  font-size:clamp(34px,4vw,56px)!important;
+  line-height:1.08!important;
+}
+html body #app #main > .q-page.q-boundary-page .q-boundary-surface{
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+
+/* Auth security ordinary surfaces stay flat; form fields retain their existing bordered affordance. */
+html body #app #main > .q-page.q-boundary-page :where(
+  section,article,aside,.q-record-row,.q-boundary-empty,.q-empty-state,button,a
+){
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
