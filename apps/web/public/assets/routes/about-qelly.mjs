@@ -62,5 +62,27 @@ export async function renderAboutQelly(main,{pageHead,stateBanner,escapeHtml,nav
     <section class="q-founder-note"><div><p class="q-eyebrow">Founder &amp; product direction</p><h2>Hemang Sah</h2><p>Founder and Product Director, Qelly Intelligence</p></div><blockquote>Qelly should remain fast enough for active analysis, clear enough for long-horizon research, rigorous enough for quantitative work, and explicit enough for institutional verification.</blockquote></section>
     <section class="q-about-footer-cta"><div><p class="q-eyebrow">Choose the next useful action</p><h2>Ask a question, build the evidence, then decide with a clear record.</h2></div><div class="q-about-v2-actions"><button class="q-button q-button--secondary" data-route-target="news-research">Ask Qelly</button><button class="q-button q-button--primary" data-route-target="decision-provenance">Open Decision Intelligence</button></div></section>
   </section>`;
+  const registration = document.createElement('section');
+  registration.className = 'q-about-v2-section';
+  const heading = document.createElement('h2');
+  heading.id = 'qelly-business-registration';
+  heading.textContent = 'Business registration';
+  registration.setAttribute('aria-labelledby', heading.id);
+  const description = document.createElement('p');
+  description.textContent = 'Qelly Intelligence operates as a sole proprietorship in Nashik, Maharashtra, India, and is registered under Udyam as a micro enterprise in the services sector.';
+  const verification = document.createElement('p');
+  const verifyLink = document.createElement('a');
+  verifyLink.href = 'https://www.udyamregistration.gov.in/Udyam_Verify.aspx';
+  verifyLink.textContent = 'Verify on the official Udyam portal';
+  verification.append('Udyam registration number: UDYAM-MH-23-0453250. ', verifyLink, '.');
+  const contact = document.createElement('p');
+  const email = document.createElement('a');
+  email.href = 'mailto:info@qellyintelligence.com';
+  email.textContent = 'info@qellyintelligence.com';
+  contact.append('Registration enquiries: ', email, '.');
+  const header = document.createElement('header');
+  header.append(heading, description, verification, contact);
+  registration.append(header);
+  main.querySelector('.q-about-stat-grid').after(registration);
   main.querySelectorAll('[data-route-target]').forEach((button)=>button.addEventListener('click',()=>navigate(button.dataset.routeTarget)));
 }
