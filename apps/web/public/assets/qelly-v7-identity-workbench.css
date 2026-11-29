@@ -243,3 +243,27 @@ html[data-product-surface="production"] :where(.q-structured-calculator,.q-indic
 @media(prefers-reduced-motion:reduce){
   html[data-product-surface="production"] :where(.q-auth-page,.q-v6-account-page,.q-calculator-workbench-page,.q-indicator-workbench-page) *{transition:none!important;animation:none!important}
 }
+
+
+/* Current-production identity boundary readability: presentation only. */
+html[data-product-surface="production"] #main[data-v53-route="account-recovery"] .q-page-head>div>p:not(.q-eyebrow),
+html[data-product-surface="production"] #main[data-v53-route="passkey-center"] .q-page-head>div>p:not(.q-eyebrow),
+html[data-product-surface="production"] #main[data-v53-route="security-setup"] .q-page-head>div>p:not(.q-eyebrow){
+  font-size:16px!important;
+  line-height:1.6!important;
+}
+
+
+/* Boundary-page visual contract: readable hero, borderless evidence surfaces, accessible targets. */
+html[data-product-surface="production"] #main:is([data-v53-route="account-recovery"],[data-v53-route="passkey-center"],[data-v53-route="security-setup"]) .q-page-head h1{
+  font-size:clamp(34px,3.2vw,44px)!important;
+  line-height:1.08!important;
+}
+html[data-product-surface="production"] #main:is([data-v53-route="account-recovery"],[data-v53-route="passkey-center"],[data-v53-route="security-setup"]) :where(section,article,aside,.q-record-row,.q-boundary-empty,.q-empty-state){
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+html[data-product-surface="production"] #main:is([data-v53-route="account-recovery"],[data-v53-route="passkey-center"],[data-v53-route="security-setup"]) :where(button,a){
+  min-height:44px!important;
+}
