@@ -36,3 +36,7 @@
  .q-import-validation-head{display:grid;gap:5px}
  .q-import-errors p{grid-template-columns:1fr;gap:3px}
 }
+
+/* Import Center owns ordinary surface geometry after global v8 motion decoration. */
+html[data-production-system="v8"] body #app #main .q-import-page :where(.q-kpi,.q-panel,.q-record-row,.q-import-boundary,.q-import-preview,.q-import-errors){border-radius:0!important;box-shadow:none!important}
+html[data-production-system="v8"] body #app #main .q-import-page .q-kpi{border:0!important;background:transparent!important}
