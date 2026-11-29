@@ -5,7 +5,8 @@ export const uiuxCandidateManifest={
     "up": "c476614f39607e79b4dbb7e656b163758ef02766",
     "specialist": "45e92a2d8629afcdd57eabff820e24050d457f44",
     "identity": "90447c1956b3b398ce9cefd276b3914ed7788a88",
-    "theme": "07f6652d15ed8675bb5d165296e49ccac78a7e93"
+    "theme": "07f6652d15ed8675bb5d165296e49ccac78a7e93",
+    "verify": "bfb96534a9395dfdaa3eaf90da5d2686bf257ea3"
   },
   "productFiles": {
     "apps/web/public/assets/ai/qelly-chat.mjs": "2f112fdf32195b66c89c8c888276b46c1c7a2d43",
@@ -54,7 +55,8 @@ export const uiuxCandidateManifest={
     "scripts/qelly-verify-style-ready-current-e2e.mjs": "ed06ee2b4d1a31bd778a7ae6659fa008e566efb1",
     "scripts/qelly-watchlist-row-workspace-e2e.mjs": "43d28439af5a58e63521ec523806b2ac28548c93",
     "tests/qelly-import-center-input-contract.test.mjs": "edda40a71ef20f800bef4dd3cacefa94bb423493",
-    "tests/qelly-up-workspace-batch-contract.test.mjs": "7e807c56cd6ca41d08be81fe099a9e294c20e388"
+    "tests/qelly-up-workspace-batch-contract.test.mjs": "7e807c56cd6ca41d08be81fe099a9e294c20e388",
+    "apps/web/public/assets/qelly-v53-verify-convergence.css": "265cdc9e1cd8bb726d9957acd22b8ab75c116776"
   },
   "mandatoryUnchanged": {
     "apps/web/public/assets/route-registry.mjs": "e741b76c9ca0a62071b8ea03b90bd57bad49529d",
