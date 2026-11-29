@@ -225,3 +225,9 @@ html[data-qelly-research="v2"] #main .q-research-v2-page[data-research-experienc
   html[data-qelly-research="v2"] #main .q-research-v2-page[data-research-experience="editorial-notebook"] .q-research-v2-kpis article,
   html[data-qelly-research="v2"] #main .q-research-v2-page[data-research-experience="editorial-notebook"] .q-research-v2-kpis article+article{padding:10px 12px 10px 0!important;border-left:0!important}
 }
+
+/* Research notebook owns ordinary surface geometry after global v8 motion decoration. */
+html[data-production-system="v8"] body #app #main .q-research-v2-page[data-research-experience="editorial-notebook"] :where(
+ .q-panel,.q-research-v2-command,.q-research-v2-evidence,.q-research-v2-inspector>section,
+ .q-research-v2-source-grid article,.q-research-v2-empty,.q-research-v2-empty li,.q-research-v2-no-evidence
+){border-radius:0!important;box-shadow:none!important}
