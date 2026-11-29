@@ -1,0 +1,61 @@
+name: Import v6 independent authenticated readback
+on:
+  push:
+    branches:
+      - codex/uiux-import-v6-independent-readback-nov29
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify exact release metadata and download authenticated asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createWriteStream} from 'node:fs';
+          import {Readable} from 'node:stream';
+          import {pipeline} from 'node:stream/promises';
+          const headers={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'};
+          const relRes=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/462317333',{headers,signal:AbortSignal.timeout(15000)});
+          assert.equal(relRes.status,200);const rel=await relRes.json();
+          assert.equal(rel.id,462317333);assert.equal(rel.target_commitish,'912802bfb5094798c9d2ed87b0c2f84381437857');
+          const asset=rel.assets.find(x=>x.id===808237908);assert.ok(asset);assert.equal(asset.name,'qelly-import-current-v3-focus.zip');assert.equal(asset.state,'uploaded');assert.equal(asset.digest,'sha256:0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24');assert.ok(asset.size>0);
+          const dl=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/808237908',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/octet-stream'},redirect:'follow',signal:AbortSignal.timeout(120000)});
+          assert.equal(dl.status,200);await pipeline(Readable.fromWeb(dl.body),createWriteStream('/tmp/qelly-import-current-v3-focus.zip'));
+          console.log('QELLY_IMPORT_V6_ASSET_METADATA '+JSON.stringify({releaseId:462317333,assetId:808237908,source:'912802bfb5094798c9d2ed87b0c2f84381437857',candidate:'eba13bffa8aac757eff9cfcb8a20ac8bbaf13ced',metadataValid:true,productionAccepted:false}));
+          NODE
+      - name: Verify exact archive digest, report, and screenshots
+        run: |
+          set -euo pipefail
+          test "$(sha256sum /tmp/qelly-import-current-v3-focus.zip | awk '{print $1}')" = "0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24"
+          rm -rf /tmp/import-v6-readback
+          mkdir -p /tmp/import-v6-readback
+          unzip -q /tmp/qelly-import-current-v3-focus.zip -d /tmp/import-v6-readback
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFile,readdir} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          const base='/tmp/import-v6-readback';
+          const files=execFileSync('find',[base,'-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const reportPath=files.find(x=>x.endsWith('/report.json'));assert.ok(reportPath);
+          const bytes=await readFile(reportPath),report=JSON.parse(bytes);
+          assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(report.productionMutationForwarded,false);
+          assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          for(const x of report.results){assert.equal(x.forwardedWrites,0);assert.equal(x.previewRequests,1);assert.equal(x.layout.overflow,false);assert.equal(x.productionMutationForwarded,false);assert.equal(x.stylesheetBeforeContent,true);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          const pngs=files.filter(x=>x.endsWith('.png'));assert.equal(pngs.length,8);
+          for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_IMPORT_V6_INDEPENDENT_READBACK '+JSON.stringify({source:'912802bfb5094798c9d2ed87b0c2f84381437857',candidate:'eba13bffa8aac757eff9cfcb8a20ac8bbaf13ced',contexts:8,images:8,archiveSha256:'0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24',reportSha256:createHash('sha256').update(bytes).digest('hex'),authenticatedReadOnlyJob:true,anonymousDenialVerifiedSeparatelyAs404:true,productionAccepted:false}));
+          NODE
