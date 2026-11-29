@@ -16,3 +16,44 @@
 @media(max-width:430px){.q-sc-hero h1{font-size:40px}.q-sc-snapshot{grid-template-columns:1fr}.q-sc-snapshot article{padding:17px}.q-sc-workbench h2,.q-sc-gates h2,.q-sc-protocol h2,.q-sc-handoffs h2{font-size:24px}.q-sc-gates>header{flex-direction:column}.q-sc-receipt-grid,.q-sc-protocol ol{grid-template-columns:1fr}.q-sc-trace li{grid-template-columns:1fr}.q-sc-trace li div{align-items:flex-start;flex-direction:column}.q-sc-trace li>b{justify-self:start}.q-sc-inspector>div{align-items:flex-start;flex-direction:column}.q-sc-inspector>div strong{text-align:left}}
 
 .q-sc-page button{min-height:44px}.q-sc-page :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--q-accent-strong);outline-offset:3px}
+
+/* Workspace Screener: dense definition-first workbench. No connected-universe rows are fabricated. */
+.q-sc-page{gap:18px!important;padding:24px clamp(16px,2.4vw,34px) 64px!important}
+.q-sc-hero{grid-template-columns:minmax(0,1.65fr) minmax(260px,.75fr)!important;gap:28px!important;padding:22px 0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.q-sc-hero h1{font-size:clamp(34px,4vw,58px)!important;line-height:1!important}
+.q-sc-hero>div>p:not(.q-eyebrow){margin-top:16px!important}
+.q-sc-hero aside{padding:18px 0 18px 22px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important;border-radius:0!important;background:transparent!important}
+.q-sc-boundary{padding:12px 0!important;border-radius:0!important;background:transparent!important}
+.q-sc-snapshot{display:flex!important;gap:0!important;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}
+.q-sc-snapshot article{flex:1 0 180px;min-height:0!important;padding:10px 18px 10px 0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.q-sc-snapshot article+article{padding-left:18px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}
+.q-sc-snapshot strong{font-size:clamp(18px,1.7vw,24px)!important}
+.q-sc-workbench,.q-sc-gates,.q-sc-protocol,.q-sc-handoffs{border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+.q-sc-workbench>header,.q-sc-gates>header,.q-sc-handoffs>header{padding:20px 0 14px!important}
+.q-sc-grid{grid-template-columns:minmax(0,1.55fr) minmax(320px,.7fr)!important;gap:30px;align-items:start}
+.q-sc-grid form{gap:22px!important;padding:0!important}
+.q-sc-group,.q-sc-rules{border-radius:0!important;background:transparent!important}
+.q-sc-group>header,.q-sc-rules>header{padding:15px 0 10px!important}
+.q-sc-group>div{padding:14px 0!important}
+.q-sc-rules>div{display:grid!important;grid-template-columns:1fr!important;gap:0!important;padding:8px 0!important}
+.q-sc-rule{display:grid!important;grid-template-columns:minmax(150px,.8fr) repeat(4,minmax(120px,1fr));gap:10px!important;align-items:end;padding:14px 0!important;border-radius:0!important;background:transparent!important}
+.q-sc-rule+.q-sc-rule{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+.q-sc-rule>header{grid-column:1;align-self:center}
+.q-sc-rule>label{min-width:0}
+.q-sc-rule>p{grid-column:1/-1;min-height:0!important;padding-top:2px}
+.q-sc-receipt{position:sticky;top:84px;padding:0!important;border-radius:0!important;background:transparent!important}
+.q-sc-result,.q-sc-receipt-grid article,.q-sc-trace,.q-sc-inspector,.q-sc-trace li{border-radius:0!important;box-shadow:none!important}
+.q-sc-result{padding:16px 0!important;background:transparent!important}
+.q-sc-receipt-grid{gap:0!important}
+.q-sc-receipt-grid article{padding:10px 14px 10px 0!important;background:transparent!important}
+.q-sc-receipt-grid article:nth-child(even){padding-left:14px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+.q-sc-trace,.q-sc-inspector{padding:14px 0!important}
+.q-sc-trace li{padding:11px 0!important;background:transparent!important}
+.q-sc-trace li+li{border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+.q-sc-gates>div{gap:0!important}.q-sc-gates article{padding:16px 0!important}.q-sc-gates article:nth-child(even){padding-left:18px!important}.q-sc-gates article:nth-child(n+3){border-top:1px solid color-mix(in srgb,var(--q-text) 9%,transparent)!important}
+.q-sc-protocol{padding:24px 0!important}.q-sc-protocol li{padding:14px 0!important;border-radius:0!important;background:transparent!important}
+.q-sc-handoffs button{padding:16px 0!important;border-radius:0!important;background:transparent!important}
+.q-sc-footer{padding:14px 0!important;border-radius:0!important;background:transparent!important}
+html[data-production-system="v8"] body #app #main .q-sc-page :where(.q-sc-hero,.q-sc-hero aside,.q-sc-boundary,.q-sc-snapshot article,.q-sc-workbench,.q-sc-group,.q-sc-rules,.q-sc-rule,.q-sc-receipt,.q-sc-result,.q-sc-receipt-grid article,.q-sc-trace,.q-sc-inspector,.q-sc-trace li,.q-sc-gates,.q-sc-protocol,.q-sc-handoffs,.q-sc-protocol li,.q-sc-footer){border-radius:0!important;box-shadow:none!important}
+@media(max-width:1160px){.q-sc-grid{grid-template-columns:1fr!important}.q-sc-receipt{position:static}.q-sc-rule{grid-template-columns:minmax(140px,.8fr) repeat(2,minmax(140px,1fr))}.q-sc-rule>label:nth-of-type(n+3){grid-column:auto}}
+@media(max-width:760px){.q-sc-page{padding:14px 12px 48px!important}.q-sc-hero{grid-template-columns:1fr!important;padding:16px 0!important}.q-sc-hero aside{padding:16px 0!important;border-left:0!important;border-top:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}.q-sc-snapshot{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}.q-sc-snapshot article,.q-sc-snapshot article+article{padding:10px 12px 10px 0!important;border-left:0!important}.q-sc-snapshot article:nth-child(even){padding-left:12px!important;border-left:1px solid color-mix(in srgb,var(--q-text) 10%,transparent)!important}.q-sc-rule{grid-template-columns:1fr!important}.q-sc-rule>header,.q-sc-rule>p{grid-column:1}.q-sc-gates article:nth-child(even){padding-left:0!important}.q-sc-receipt-grid article:nth-child(even){padding-left:0!important;border-left:0!important}}
