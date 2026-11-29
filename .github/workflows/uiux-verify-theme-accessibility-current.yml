@@ -1,10 +1,11 @@
-name: Verify Theme Studio Accessibility current production diagnostic v7
+name: Verify Theme Studio Accessibility current production diagnostic v8
 on:
   push:
-    branches: [codex/uiux-verify-theme-accessibility-current-v7-diagnostic-nov29]
+    branches: [codex/uiux-verify-theme-accessibility-current-v8-diagnostic-nov29]
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: write
 env:
   QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
   QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
@@ -70,6 +71,18 @@ jobs:
         run: |
           mkdir -p validation
           test -f validation/QELLY_ACCESSIBILITY_REGRESSION.json || printf '%s\n' '{"status":"missing","failed":-1,"results":[],"diagnostic":"harness did not write report"}' > validation/QELLY_ACCESSIBILITY_REGRESSION.json
+      - name: Publish compact accessibility diagnostic status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('validation/QELLY_ACCESSIBILITY_REGRESSION.json','utf8'));const bad=(r.results||[]).find(x=>x.status==='failed')||{};let description=r.status==='passed'?'passed':[(bad.route||'unknown'),(bad.viewport||'?'),((bad.criticalFailures||[]).join(',')||r.diagnostic||'failed')].join(' | ');description=description.slice(0,140);
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/statuses/'+process.env.GITHUB_SHA,{method:'POST',headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','content-type':'application/json'},body:JSON.stringify({state:r.status==='passed'?'success':'error',context:'qelly/theme-a11y-diagnostic',description})});
+          if(!res.ok)throw Error('status publish '+res.status+' '+await res.text());
+          console.log(description);
+          NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
