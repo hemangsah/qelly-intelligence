@@ -1,0 +1,61 @@
+name: Import private evidence strict readback
+on:
+  push:
+    branches: [codex/uiux-import-private-evidence-strict-readback-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify exact release asset metadata and authenticated bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{createHash}from'node:crypto';import{writeFile,mkdir}from'node:fs/promises';
+          const headers={authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'qelly-import-evidence-readback/1.0'};
+          const rel=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/462317333',{headers,redirect:'error',signal:AbortSignal.timeout(20000)});assert.equal(rel.status,200);const release=await rel.json();const asset=release.assets.find(x=>x.id===808237908);assert.ok(asset);assert.equal(asset.state,'uploaded');assert.equal(asset.digest,'sha256:0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24');assert.ok(asset.size>0);
+          const bytesRes=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/808237908',{headers:{...headers,accept:'application/octet-stream'},redirect:'follow',signal:AbortSignal.timeout(120000)});assert.equal(bytesRes.status,200);const bytes=Buffer.from(await bytesRes.arrayBuffer());assert.equal(createHash('sha256').update(bytes).digest('hex'),'0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24');await mkdir(process.env.RUNNER_TEMP+'/import-readback',{recursive:true});await writeFile(process.env.RUNNER_TEMP+'/import-readback/evidence.zip',bytes);
+          console.log('QELLY_IMPORT_STRICT_AUTHENTICATED_BYTES '+JSON.stringify({source:'912802bfb5094798c9d2ed87b0c2f84381437857',releaseId:462317333,assetId:808237908,bytes:bytes.length,sha256:'0941cc4827f339ae85bc1f13440bc640161aef21a19ab196e6eac45fe9268f24',productionAccepted:false}));
+          NODE
+      - name: Require anonymous private asset denial as literal 404
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';
+          const url='https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/808237908',headers={accept:'application/octet-stream','x-github-api-version':'2022-11-28','user-agent':'qelly-anonymous-private-evidence-check/1.0'};
+          const observations=[];
+          for(let attempt=1;attempt<=5;attempt++){
+            const res=await fetch(url,{headers,redirect:'manual',signal:AbortSignal.timeout(30000)});if(res.body)await res.body.cancel().catch(()=>{});
+            const item={attempt,status:res.status,remaining:res.headers.get('x-ratelimit-remaining'),reset:res.headers.get('x-ratelimit-reset'),retryAfter:res.headers.get('retry-after'),requestId:res.headers.get('x-github-request-id')};observations.push(item);
+            if(res.status===404){console.log('QELLY_IMPORT_STRICT_ANONYMOUS_DENIAL '+JSON.stringify({status:404,attempt,observations,accepted:true}));process.exit(0);}
+            if(res.status!==403)throw new Error('anonymous private asset returned '+res.status+' instead of strict 404: '+JSON.stringify(observations));
+            const rateLimited=item.remaining==='0'||item.retryAfter!==null;
+            if(!rateLimited)throw new Error('anonymous 403 was not identified as rate limiting; strict 404 still required: '+JSON.stringify(observations));
+            if(attempt<5)await new Promise(r=>setTimeout(r,[1000,3000,7000,12000][attempt-1]));
+          }
+          assert.fail('anonymous private asset never produced strict 404; 403 was not accepted: '+JSON.stringify(observations));
+          NODE
+      - name: Verify captured report from exact archive
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/import-readback/unpacked"
+          unzip -q "$RUNNER_TEMP/import-readback/evidence.zip" -d "$RUNNER_TEMP/import-readback/unpacked"
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{join}from'node:path';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+          const root=process.env.RUNNER_TEMP+'/import-readback/unpacked',all=execFileSync('find',[root,'-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const manifestPath=all.find(x=>x.endsWith('/manifest.json'));assert.ok(manifestPath);const manifestBytes=await readFile(manifestPath);assert.equal(createHash('sha256').update(manifestBytes).digest('hex'),'5f84bfeabf9416b37d2ae0ebcbc431eef780d09576ae9d1f118b7fa288474bdb');
+          const reportPath=all.find(x=>x.endsWith('/report.json'));assert.ok(reportPath);const reportBytes=await readFile(reportPath),report=JSON.parse(reportBytes);assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);
+          for(const x of report.results){assert.equal(x.forwardedWrites,0);assert.equal(x.productionMutationForwarded,false);}
+          const pngs=all.filter(x=>x.endsWith('.png'));assert.equal(pngs.length,8);for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_IMPORT_STRICT_READBACK '+JSON.stringify({source:'912802bfb5094798c9d2ed87b0c2f84381437857',contexts:8,images:8,forwardedWrites:0,manifestSha256:'5f84bfeabf9416b37d2ae0ebcbc431eef780d09576ae9d1f118b7fa288474bdb',reportSha256:createHash('sha256').update(reportBytes).digest('hex'),strictAnonymous404:true,independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
