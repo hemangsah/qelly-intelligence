@@ -1,0 +1,93 @@
+name: Auth account security boundary readability qualification
+on:
+  push:
+    branches: [codex/uiux-auth-security-boundary-readability-qualification-v2-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: auth-security-current
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact current production owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/account-session.mjs","blob":"b09cfa2f803b4ab3fd53b8ebeda75a8844b8ea9f"},{"path":"apps/web/public/assets/routes/account-session-v6.css","blob":"90462ea729c96d1cdd93b3a7083547857fc12713"},{"path":"apps/web/public/assets/routes/auth-login.mjs","blob":"045255704df48156e80cf5b9b2da674bf32865d5"},{"path":"apps/web/public/assets/routes/auth-register.mjs","blob":"9914bf215c7e2463de322b68c47887685c7de383"},{"path":"apps/web/public/assets/routes/auth-recovery.mjs","blob":"714246a47d15a65adc446cdb115bea79fb74db2a"},{"path":"apps/web/public/assets/routes/account-recovery.mjs","blob":"f64ae3a915e49531fd7d1c4760d9c3bf6996c81e"},{"path":"apps/web/public/assets/routes/passkey-center.mjs","blob":"991f6cce019ce1cc75ac2cb895e85c1327a7cc97"},{"path":"apps/web/public/assets/routes/security-setup.mjs","blob":"e83e537eec870db508928837b12ef377b87acbd5"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_AUTH_SECURITY_CURRENT_SOURCE '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedOwners:expected.length,newProvidersActivated:false,authBehaviorChanged:false,securityPolicyChanged:false,productionAccepted:false}));
+          NODE
+      - name: Guard exact boundary readability candidate
+        run: |
+          test "$(git hash-object apps/web/public/assets/qelly-final-a11y-polish.css)" = "68a72f8dc962d2c09fedf10f0b02ba876d33a05c"
+          echo 'QELLY_AUTH_SECURITY_BOUNDARY_SOURCE {"candidate":"0c17eb6a5dd7d80d2e24c2d9fd16136cf403ef97","cssBlob":"68a72f8dc962d2c09fedf10f0b02ba876d33a05c","authBehaviorChanged":false,"securityPolicyChanged":false,"newProvidersActivated":false,"productionAccepted":false}'
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run current auth/account/security contracts
+        run: node --test tests/auth-callback-appearance.test.mjs tests/auth-email-fail-closed.test.mjs tests/auth-runtime-capability-fail-closed.test.mjs tests/qelly-v6-profile-security.test.mjs tests/release-a3-passkeys-storage-delivery.test.mjs tests/release-a4-recovery-quarantine-readiness.test.mjs
+      - name: Run existing account/editorial browser suite
+        run: node scripts/qelly-account-editorial-e2e.mjs
+      - name: Run current MFA/passkey/recovery boundary visual suite
+        run: node scripts/qelly-auth-security-visual-current-e2e.mjs
+      - name: Validate visual qualification
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+          const a=JSON.parse(await readFile('preview/account-editorial-e2e/report.json','utf8')),b=JSON.parse(await readFile('preview/auth-security-visual-current-e2e/report.json','utf8'));assert.equal(a.status,'passed');assert.equal(a.cases,8);assert.equal(a.authCases,24);assert.equal(b.status,'passed');assert.equal(b.results.length,8);for(const x of b.results){assert.equal(x.writes,0);assert.equal(x.routeResults.length,3);}assert.equal(b.newProvidersActivated,false);assert.equal(b.authBehaviorChanged,false);assert.equal(b.securityPolicyChanged,false);console.log('QELLY_AUTH_SECURITY_CURRENT_CAPTURE '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,accountContexts:8,accessCases:24,boundaryContexts:8,boundaryRoutes:3,writes:0,newProvidersActivated:false,authBehaviorChanged:false,securityPolicyChanged:false,productionAccepted:false}));
+          NODE
+      - name: Combine evidence
+        run: |
+          mkdir -p preview/auth-security-current-evidence/account preview/auth-security-current-evidence/boundaries
+          cp preview/account-editorial-e2e/report.json preview/auth-security-current-evidence/account/report.json
+          cp preview/account-editorial-e2e/*.png preview/auth-security-current-evidence/account/
+          cp preview/auth-security-visual-current-e2e/report.json preview/auth-security-current-evidence/boundaries/report.json
+          cp preview/auth-security-visual-current-e2e/*.png preview/auth-security-current-evidence/boundaries/
+      - name: Publish private visual evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-auth-security-current-focus preview/auth-security-current-evidence
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private visual evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-auth-security-current-focus preview/auth-security-current-evidence
+      - name: Independently verify reports and PNGs
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{join}from'node:path';
+          const root='preview/auth-security-current-evidence',a=JSON.parse(await readFile(root+'/account/report.json','utf8')),bBytes=await readFile(root+'/boundaries/report.json'),b=JSON.parse(bBytes);assert.equal(a.status,'passed');assert.equal(a.cases,8);assert.equal(a.authCases,24);assert.equal(b.status,'passed');assert.equal(b.results.length,8);assert.equal(b.newProvidersActivated,false);assert.equal(b.authBehaviorChanged,false);assert.equal(b.securityPolicyChanged,false);const pngs=[];for(const dir of['account','boundaries'])for(const file of await readdir(root+'/'+dir))if(file.endsWith('.png'))pngs.push(join(root,dir,file));assert.ok(pngs.length>=56);for(const p of pngs){const x=await readFile(p);assert.ok(x.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}console.log('QELLY_AUTH_SECURITY_CURRENT_READBACK '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,accountContexts:8,accessCases:24,boundaryContexts:8,boundaryRoutes:3,images:pngs.length,reportSha256:createHash('sha256').update(bBytes).digest('hex'),independentReadOnlyJob:true,newProvidersActivated:false,authBehaviorChanged:false,securityPolicyChanged:false,productionAccepted:false}));
+          NODE
