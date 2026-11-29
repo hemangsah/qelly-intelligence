@@ -274,3 +274,21 @@ html[data-v53-real-final] #main > .q-page.q-boundary-page .q-boundary-surface{
   box-shadow:none!important;
   background:transparent!important;
 }
+
+/* Auth security readability must not depend on a shell data attribute. */
+html body #app #main > .q-page.q-boundary-page > .q-page-head p:not(.q-eyebrow),
+html body #app #main > .q-page.q-boundary-page .q-boundary-head p,
+html body #app #main > .q-page.q-boundary-page .q-boundary-empty p{
+  font-size:16px!important;
+  line-height:1.6!important;
+}
+html body #app #main > .q-page.q-boundary-page > .q-page-head h1{
+  font-size:clamp(34px,4vw,56px)!important;
+  line-height:1.08!important;
+}
+html body #app #main > .q-page.q-boundary-page .q-boundary-surface{
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
