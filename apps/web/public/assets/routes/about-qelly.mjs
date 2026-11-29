@@ -55,12 +55,6 @@ export async function renderAboutQelly(main,{pageHead,stateBanner,escapeHtml,nav
       <aside class="q-about-v2-runtime" aria-label="Current Qelly capabilities"><header><span><img src="${QELLY_SYMBOL}" width="42" height="42" alt=""></span><div><p>Qelly Intelligence</p><h3>Available today</h3></div></header>${runtimeCards.map(([label,available,copy])=>`<article><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(copy)}</small></div><span class="q-status q-status--${tone(available)}">${label==='Execution'?'Off':availability(available)}</span></article>`).join('')}<footer>Unavailable services remain unavailable rather than being presented as live.</footer></aside>
     </section>
     <div class="q-about-stat-grid"><article><strong>36</strong><span>Public financial calculators</span></article><article><strong>${visibleFeatures}</strong><span>Public research destinations</span></article><article><strong>Read-only</strong><span>Decision support without market execution or custody</span></article><article><strong>0</strong><span>Trade, transfer or wallet-signing routes enabled</span></article></div>
-    <section class="q-about-v2-section" aria-labelledby="qelly-business-registration">
-      <header><h2 id="qelly-business-registration">Business registration</h2>
-        <p>Qelly Intelligence operates as a sole proprietorship in Nashik, Maharashtra, India, and is registered under Udyam as a micro enterprise in the services sector.</p>
-        <p>Registration enquiries: <a href="mailto:info@qellyintelligence.com">info@qellyintelligence.com</a>.</p>
-      </header>
-    </section>
     <section class="q-about-v2-section"><header><p class="q-eyebrow">The research journey</p><h2>Five stages. Five different jobs.</h2><p>No duplicate dashboards: each stage produces an explicit next artifact.</p></header><div class="q-about-v2-journey">${JOURNEY.map((item)=>`<article><span>${item.step}</span><h3>${escapeHtml(item.name)}</h3><strong>${escapeHtml(item.purpose)}</strong><p>${escapeHtml(item.use)}</p><button type="button" data-route-target="${item.route}">${item.action} →</button></article>`).join('')}</div></section>
     <section class="q-about-v2-section"><header><p class="q-eyebrow">Purpose map</p><h2>Six consumer research areas.</h2><p>Each area is organized around a user task rather than an internal system boundary.</p></header><div class="q-about-v2-domains">${domainCards}</div></section>
     <section class="q-about-v2-section"><header><p class="q-eyebrow">Built for different analytical jobs</p><h2>One system, role-specific starting points.</h2></header><div class="q-about-v2-audiences">${AUDIENCES.map((item)=>`<article><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.job)}</p><button type="button" data-route-target="${item.route}">Start in ${escapeHtml(item.action)} →</button></article>`).join('')}</div></section>
@@ -68,5 +62,22 @@ export async function renderAboutQelly(main,{pageHead,stateBanner,escapeHtml,nav
     <section class="q-founder-note"><div><p class="q-eyebrow">Founder &amp; product direction</p><h2>Hemang Sah</h2><p>Founder and Product Director, Qelly Intelligence</p></div><blockquote>Qelly should remain fast enough for active analysis, clear enough for long-horizon research, rigorous enough for quantitative work, and explicit enough for institutional verification.</blockquote></section>
     <section class="q-about-footer-cta"><div><p class="q-eyebrow">Choose the next useful action</p><h2>Ask a question, build the evidence, then decide with a clear record.</h2></div><div class="q-about-v2-actions"><button class="q-button q-button--secondary" data-route-target="news-research">Ask Qelly</button><button class="q-button q-button--primary" data-route-target="decision-provenance">Open Decision Intelligence</button></div></section>
   </section>`;
+  const registration = document.createElement('section');
+  registration.className = 'q-about-v2-section';
+  const heading = document.createElement('h2');
+  heading.id = 'qelly-business-registration';
+  heading.textContent = 'Business registration';
+  registration.setAttribute('aria-labelledby', heading.id);
+  const description = document.createElement('p');
+  description.textContent = 'Qelly Intelligence operates as a sole proprietorship in Nashik, Maharashtra, India, and is registered under Udyam as a micro enterprise in the services sector.';
+  const contact = document.createElement('p');
+  const email = document.createElement('a');
+  email.href = 'mailto:info@qellyintelligence.com';
+  email.textContent = 'info@qellyintelligence.com';
+  contact.append('Registration enquiries: ', email, '.');
+  const header = document.createElement('header');
+  header.append(heading, description, contact);
+  registration.append(header);
+  main.querySelector('.q-about-stat-grid').after(registration);
   main.querySelectorAll('[data-route-target]').forEach((button)=>button.addEventListener('click',()=>navigate(button.dataset.routeTarget)));
 }
