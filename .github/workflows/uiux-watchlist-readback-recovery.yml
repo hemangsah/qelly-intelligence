@@ -1,0 +1,57 @@
+name: Watchlist private evidence readback recovery
+on:
+  push:
+    branches: [codex/uiux-watchlist-readback-recovery-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Verify exact capture release and asset metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/461864673',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github+json'},signal:AbortSignal.timeout(10000)});
+          assert.equal(res.status,200);const release=await res.json();
+          assert.equal(release.id,461864673);assert.equal(release.tag_name,"ui-evidence-run-46190455954-attempt-1-973635ec20b8-watchlist-row-workspace");assert.equal(release.target_commitish,"973635ec20b8102eac03e693dd45931872d3ecd3");assert.equal(release.draft,false);assert.equal(release.prerelease,true);
+          const asset=release.assets.find(x=>x.id===806023427);assert.ok(asset);assert.equal(asset.name,"qelly-watchlist-row-workspace-focus.zip");assert.equal(asset.state,'uploaded');assert.ok(asset.size>0);assert.equal(asset.digest,'sha256:f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff');
+          const anon=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/806023427',{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(10000)});await anon.body?.cancel();assert.equal(anon.status,404);
+          console.log('QELLY_WATCHLIST_RECOVERY_METADATA '+JSON.stringify({captureRun:46190455954,captureAttempt:1,source:"973635ec20b8102eac03e693dd45931872d3ecd3",releaseId:461864673,assetId:806023427,digest:"f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff",anonymousDenied:true,productionAccepted:false}));
+          NODE
+      - name: Download exact private Watchlist archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/watchlist-readback"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{createWriteStream}from'node:fs';import{Readable}from'node:stream';import{pipeline}from'node:stream/promises';
+          const res=await fetch('https://api.github.com/repos/hemangsah/qelly-intelligence/releases/assets/806023427',{headers:{authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/octet-stream'},redirect:'follow',signal:AbortSignal.timeout(120000)});
+          assert.equal(res.status,200);await pipeline(Readable.fromWeb(res.body),createWriteStream(process.env.RUNNER_TEMP+'/watchlist-readback/evidence.zip'));
+          NODE
+      - name: Independently verify digest, report and images
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/watchlist-readback/unpacked"
+          unzip -q "$RUNNER_TEMP/watchlist-readback/evidence.zip" -d "$RUNNER_TEMP/watchlist-readback/unpacked"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';import{join}from'node:path';
+          const zip=await readFile(process.env.RUNNER_TEMP+'/watchlist-readback/evidence.zip');assert.equal(createHash('sha256').update(zip).digest('hex'),"f37b4872d6d92fcb55a624c7f932b64f5d9226fe5910ef86a18d819eade2fcff");
+          const root=process.env.RUNNER_TEMP+'/watchlist-readback/unpacked';const all=execFileSync('find',[root,'-type','f'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+          const reportPath=all.find(x=>x.endsWith('/report.json'));assert.ok(reportPath);const bytes=await readFile(reportPath),report=JSON.parse(bytes);
+          assert.equal(report.status,'passed');assert.equal(report.results.length,8);assert.equal(new Set(report.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(report.miniChartsFabricated,false);
+          for(const x of report.results){assert.equal(x.writes,0);assert.equal(x.layout.overflow,false);assert.equal(x.rows,1);assert.equal(x.quoteTruth,'UNAVAILABLE');assert.equal(x.miniChartsFabricated,false);assert.equal(x.stylesheetBeforeContent,true);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          const pngs=all.filter(x=>x.endsWith('.png'));assert.equal(pngs.length,8);for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_WATCHLIST_ROW_WORKSPACE_READBACK '+JSON.stringify({candidate:'49c4c23834bb09147c3a73aac62b55a15100ee76',captureRunner:"973635ec20b8102eac03e693dd45931872d3ecd3",recoveryRunner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,miniChartsFabricated:false,quoteHistoryConnected:false,productionAccepted:false}));
+          NODE
