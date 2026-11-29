@@ -66,7 +66,13 @@ export const uiuxCandidateManifest={
     "scripts/release-a5-accessibility-evidence.py": "bbecfcdb175e97eeb169b502f37f9bf8ac1d3fe8",
     "scripts/release-a5-accessibility-check.py": "6a53dfc89b3099c84259766134bb5f114dd6d633",
     ".github/workflows/browser-e2e.yml": "efa028a2d1202b24588e800700d5d13ac87219f7",
-    ".github/workflows/security.yml": "3f67cf8ffeb2bfa7ecaa7414c7b2a6d8cdcfa281"
+    ".github/workflows/security.yml": "3f67cf8ffeb2bfa7ecaa7414c7b2a6d8cdcfa281",
+    "scripts/qelly-specialist-style-readiness-e2e.mjs": "afe1b32e5da4bd907a77940d7961fd20def46a74",
+    "scripts/qelly-chart-style-readiness-e2e.mjs": "b7a749c26dfc7e4d18402d9b24c042f2c367d264",
+    "scripts/qelly-discovery-surface-e2e.mjs": "b5acaf2908ab40fa55a47092b3ad239bfdc8d5dd",
+    "scripts/qelly-chat-rich-content-e2e.mjs": "69fda107eb3520ea53cffe551d04dd5fa770c82e",
+    "scripts/qelly-mt5-upload-e2e.mjs": "65c6009964c30f083369343edb514c0910cd5fb7",
+    "scripts/qelly-mt5-public-duplicate-e2e.mjs": "a4e91ac77dbf7fb9f2a2bb7340e22aefa7b1de26"
   },
   "expected": {
     "routeCount": 72,
