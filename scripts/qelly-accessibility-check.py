@@ -1,10 +1,26 @@
-import json, pathlib, subprocess, tempfile, time, shutil, urllib.request, urllib.error
-from urllib.parse import urlsplit
+import json, pathlib, subprocess, tempfile, time, shutil, urllib.request, urllib.error, mimetypes
+from urllib.parse import urlsplit, unquote
 from http.cookies import SimpleCookie
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-INDEX = (ROOT / 'apps/web/public/index.html').read_text().replace('<head>', '<head><base href="https://qelly.test/">')
+PUBLIC_ROOT = (ROOT / 'dist/frontend').resolve()
+INDEX_PATH = PUBLIC_ROOT / 'index.html'
+if not INDEX_PATH.is_file():
+    raise SystemExit('built frontend missing; run npm run build:frontend first')
+INDEX = INDEX_PATH.read_text(encoding='utf-8').replace('<head>', '<head><base href="https://qelly.test/">', 1)
+MIME_OVERRIDES={'.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2'}
+
+def local_public_file(request_path):
+    relative=unquote(request_path).lstrip('/')
+    if not relative:return None
+    candidate=(PUBLIC_ROOT/relative).resolve()
+    try:candidate.relative_to(PUBLIC_ROOT)
+    except ValueError:return None
+    return candidate if candidate.is_file() else None
+
+def content_type(path):
+    return MIME_OVERRIDES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
 runtime = tempfile.mkdtemp(prefix='qelly-product-a11y-')
 launcher = r'''
 import { startServer } from './src/server/server.mjs';
@@ -71,6 +87,12 @@ try:
                 page.on('pageerror', lambda exc, target=errors: target.append(str(exc)))
                 def proxy(route_obj, is_auth=auth, current_route=route):
                     parsed = urlsplit(route_obj.request.url)
+                    if parsed.netloc == 'qelly.test' and parsed.path in ('/', '/index.html') and route_obj.request.resource_type == 'document':
+                        route_obj.fulfill(status=200, headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}, body=INDEX); return
+                    if parsed.netloc == 'qelly.test':
+                        asset=local_public_file(parsed.path)
+                        if asset is not None:
+                            route_obj.fulfill(status=200,headers={'Content-Type':content_type(asset),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body=asset.read_bytes()); return
                     if not is_auth and parsed.path == '/api/v1/config':
                         with urllib.request.urlopen(base + '/api/v1/config', timeout=20) as config_response:
                             public_config = json.loads(config_response.read().decode('utf-8'))
@@ -97,8 +119,7 @@ try:
                 page.route('**/*', proxy)
                 failures = []; checks = {}; focus = None
                 try:
-                    page.goto(f'about:blank#/{route}')
-                    page.set_content(INDEX, wait_until='load', timeout=30000)
+                    page.goto(f'https://qelly.test/#/{route}', wait_until='domcontentloaded', timeout=30000)
                     page.wait_for_selector('main#main h1', timeout=15000)
                     page.wait_for_timeout(180)
                     checks = page.evaluate(EVALUATE)

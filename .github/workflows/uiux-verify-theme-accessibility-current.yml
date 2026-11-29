@@ -1,0 +1,124 @@
+name: Verify Theme Studio Accessibility current production qualification v9
+on:
+  push:
+    branches: [codex/uiux-verify-theme-accessibility-current-v9-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_V53_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: verify-theme-a11y-current
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: 'utf-8'
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Guard exact current production owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/qelly-verify-product.mjs","blob":"f66f92f5a8f42717e7f20ccf4c8a59415296d6bd"},{"path":"apps/web/public/assets/qelly-v53-verify-convergence.css","blob":"6e78312bb16c6c68282043f389f980eb2f999760"},{"path":"apps/web/public/assets/routes/theme-intelligence-studio.mjs","blob":"d43b3ee6775e6033ddde426c967eccc83b0d2935"},{"path":"apps/web/public/assets/theme-intelligence-visual-correction.mjs","blob":"abaa0adae8eae96d1d8ee187b539b1285fa1b61f"},{"path":"apps/web/public/assets/theme-intelligence-data.mjs","blob":"c9bfd8af1b925aa2ccf4a8ea7d7d45a4dee1a08f"},{"path":"apps/web/public/assets/theme-intelligence-core.mjs","blob":"cc0d0883a782e86ab62e5ccc389995a6315ba5b3"},{"path":"apps/web/public/assets/qelly-production-shell.mjs","blob":"87465e2128d206e2acd053a49db42aeda5fd2cdf"},{"path":"scripts/qelly-verify-editorial-e2e.mjs","blob":"dc7b400f91dc334c751bbbfa6cff7bbdc47272bb"},{"path":"scripts/qelly-verify-style-ready-e2e.mjs","blob":"733a1109d1fe8199c288029095a070859ce06331"},{"path":"scripts/qelly-accessibility-check.py","blob":"22328121e72ca77d19d538f18a996071c0ee818b"},{"path":"scripts/release-v53-accessibility-focus.py","blob":"962044a4512bddf006e218ff991b4f29cfe1293c"}];for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_VERIFY_THEME_A11Y_CURRENT_SOURCE '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedOwners:expected.length,productFilesModified:false,newThemePersisted:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched JS and Python Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.65.0 pillow
+          timeout 5m python -m playwright install chromium
+          chromium_path="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium_path"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run Verify source contracts
+        run: node --test tests/qelly-v53-verify-subview-evidence.test.mjs tests/qelly-verify-convergence-wave-m.test.mjs tests/qelly-legacy-verify-route-compat.test.mjs tests/qelly-verify-evidence-report.test.mjs
+      - name: Run Verify editorial browser matrix
+        run: node scripts/qelly-verify-editorial-current-e2e.mjs
+      - name: Run Verify style readiness/fail-closed matrix
+        run: node scripts/qelly-verify-style-ready-current-e2e.mjs
+      - name: Run Theme Studio source contracts
+        run: node --test tests/theme-intelligence.test.mjs tests/qelly-v54-theme-lab-mobile-density.test.mjs
+      - name: Run Theme Studio current visual matrix
+        run: node scripts/qelly-theme-studio-current-e2e.mjs
+      - name: Run canonical accessibility regression
+        run: python -X utf8 scripts/qelly-accessibility-check.py
+      - name: Run 200-percent zoom and color-blind accessibility focus
+        run: python -X utf8 scripts/release-v53-accessibility-focus.py
+      - name: Validate all current-production reports
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+          const verify=JSON.parse(await readFile('preview/verify-editorial-e2e/report.json','utf8'));assert.equal(verify.status,'passed');assert.equal(verify.cases,8);
+          const style=JSON.parse(await readFile('preview/verify-first-paint/report.json','utf8'));assert.equal(style.status,'passed');assert.equal(style.cases,24);
+          const theme=JSON.parse(await readFile('preview/theme-studio-current-e2e/report.json','utf8'));assert.equal(theme.status,'passed');assert.equal(theme.contexts,4);assert.equal(theme.viewsPerContext,3);assert.equal(theme.newThemePersisted,false);
+          const a11y=JSON.parse(await readFile('validation/QELLY_ACCESSIBILITY_REGRESSION.json','utf8'));assert.equal(a11y.status,'passed');assert.equal(a11y.failed,0);assert.ok(a11y.checks>0);
+          const zoom=JSON.parse(await readFile('preview/v53-accessibility-focus/manifest.json','utf8'));assert.equal(zoom.status,'passed');assert.equal(zoom.zoomRouteCount,6);assert.equal(zoom.failureCount,0);assert.equal(zoom.colorBlind.status,'passed');
+          console.log('QELLY_VERIFY_THEME_A11Y_CURRENT_CAPTURE '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,verifyContexts:8,verifyStyleCases:24,themeContexts:4,themeViews:12,a11yChecks:a11y.checks,zoomRoutes:6,colorBlind:'passed',productFilesModified:false,newThemePersisted:false,productionAccepted:false}));
+          NODE
+      - name: Combine evidence
+        run: |
+          mkdir -p preview/verify-theme-a11y-current-evidence/verify-editorial preview/verify-theme-a11y-current-evidence/verify-style preview/verify-theme-a11y-current-evidence/theme preview/verify-theme-a11y-current-evidence/a11y preview/verify-theme-a11y-current-evidence/zoom
+          cp preview/verify-editorial-e2e/report.json preview/verify-theme-a11y-current-evidence/verify-editorial/
+          cp preview/verify-editorial-e2e/*.png preview/verify-theme-a11y-current-evidence/verify-editorial/ 2>/dev/null || true
+          cp preview/verify-first-paint/report.json preview/verify-theme-a11y-current-evidence/verify-style/
+          cp preview/verify-first-paint/*.png preview/verify-theme-a11y-current-evidence/verify-style/ 2>/dev/null || true
+          cp preview/theme-studio-current-e2e/report.json preview/verify-theme-a11y-current-evidence/theme/
+          cp preview/theme-studio-current-e2e/*.png preview/verify-theme-a11y-current-evidence/theme/
+          cp validation/QELLY_ACCESSIBILITY_REGRESSION.json preview/verify-theme-a11y-current-evidence/a11y/
+          cp preview/v53-accessibility-focus/manifest.json preview/verify-theme-a11y-current-evidence/zoom/
+          cp preview/v53-accessibility-focus/*.png preview/verify-theme-a11y-current-evidence/zoom/
+      - name: Publish private combined evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-verify-theme-a11y-current-focus preview/verify-theme-a11y-current-evidence
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private combined evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-verify-theme-a11y-current-focus preview/verify-theme-a11y-current-evidence
+      - name: Independently verify reports and PNGs
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';import{join}from'node:path';
+          const root='preview/verify-theme-a11y-current-evidence';
+          const v=JSON.parse(await readFile(root+'/verify-editorial/report.json','utf8')),s=JSON.parse(await readFile(root+'/verify-style/report.json','utf8')),tBytes=await readFile(root+'/theme/report.json'),t=JSON.parse(tBytes),a=JSON.parse(await readFile(root+'/a11y/QELLY_ACCESSIBILITY_REGRESSION.json','utf8')),z=JSON.parse(await readFile(root+'/zoom/manifest.json','utf8'));
+          assert.equal(v.status,'passed');assert.equal(v.cases,8);assert.equal(s.status,'passed');assert.equal(s.cases,24);assert.equal(t.status,'passed');assert.equal(t.contexts,4);assert.equal(t.newThemePersisted,false);assert.equal(a.status,'passed');assert.equal(a.failed,0);assert.equal(z.status,'passed');assert.equal(z.failureCount,0);assert.equal(z.colorBlind.status,'passed');
+          const pngs=[];for(const dir of['verify-editorial','verify-style','theme','zoom'])for(const file of await readdir(root+'/'+dir))if(file.endsWith('.png'))pngs.push(join(root,dir,file));assert.ok(pngs.length>=20);for(const p of pngs){const b=await readFile(p);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_VERIFY_THEME_A11Y_CURRENT_READBACK '+JSON.stringify({production:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,verifyContexts:8,verifyStyleCases:24,themeContexts:4,a11yChecks:a.checks,zoomRoutes:6,images:pngs.length,themeReportSha256:createHash('sha256').update(tBytes).digest('hex'),independentReadOnlyJob:true,productFilesModified:false,newThemePersisted:false,productionAccepted:false}));
+          NODE
