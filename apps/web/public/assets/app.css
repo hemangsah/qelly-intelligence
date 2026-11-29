@@ -204,3 +204,12 @@ html body #app #main > .q-page.q-boundary-page .q-boundary-surface{
   box-shadow:none!important;
   background:transparent!important;
 }
+
+/* Auth security ordinary surfaces stay flat; form fields retain their existing bordered affordance. */
+html body #app #main > .q-page.q-boundary-page :where(
+  section,article,aside,.q-record-row,.q-boundary-empty,.q-empty-state,button,a
+){
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
