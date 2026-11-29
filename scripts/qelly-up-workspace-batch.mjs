@@ -12,6 +12,11 @@ for(const key of ['GITHUB_SHA','QELLY_SCREEN_EVIDENCE_SHA','QELLY_EVIDENCE_SOURC
  if(process.env[key])assert.equal(process.env[key],head,key+' must bind to exact checkout');
 }
 assert.equal((await stat('dist/frontend/index.html')).isFile(),true,'Build the frontend before running this batch');
+assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim(),'','Tracked checkout must remain clean');
+for(const file of ['BUILD_INFO.json','qelly-release.json']){
+ const built=JSON.parse(await readFile(path.join('dist/frontend',file),'utf8'));
+ assert.equal(built.releaseSha,head,file+' must identify exact checked-out source');
+}
 const specs=[
  ['portfolio-analytics-workspace','portfolio-analytics-workspace-e2e',8,'writes'],
  ['watchlist-row-workspace','watchlist-row-workspace-e2e',8,'writes'],
