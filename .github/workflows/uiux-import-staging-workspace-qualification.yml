@@ -1,0 +1,89 @@
+name: Import staging-workspace UI qualification
+on:
+  push:
+    branches: [codex/uiux-import-staging-workspace-qualification-v3-nov29]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QELLY_EVIDENCE_SOURCE_SHA: ${{ github.sha }}
+  QELLY_SCREEN_EVIDENCE_SHA: ${{ github.sha }}
+  QELLY_EVIDENCE_GROUP: import-staging-workspace
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Guard exact Import candidate
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{execFileSync}from'node:child_process';
+          const expected=[{"path":"apps/web/public/assets/routes/import-center-v2.css","blob":"7f16abfd84c3919806ce045259e79727001ddb79"},{"path":"apps/web/public/assets/routes/import-center.mjs","blob":"dba972bab2d9edd270c0d88dfe918542912bef85"},{"path":"scripts/qelly-import-staging-workspace-e2e.mjs","blob":"80d3331d54d2da1a97f45787655dce3fb61c2518"}];
+          for(const f of expected)assert.equal(execFileSync('git',['hash-object',f.path],{encoding:'utf8'}).trim(),f.blob,f.path);
+          console.log('QELLY_IMPORT_STAGING_SOURCE '+JSON.stringify({candidate:"5fee1deab36bec169670404ab5591104985fc31d",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,matchedFiles:3,fileUploadImplemented:false,productionMutation:false,productionAccepted:false}));
+          NODE
+      - run: npm ci --ignore-scripts
+      - name: Install matched Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          chromium_path="$(node -e "const{chromium}=require('playwright');process.stdout.write(chromium.executablePath())")"
+          sudo ln -sf "$chromium_path" /usr/bin/chromium
+      - run: npm run build:frontend
+      - name: Run existing Import contracts
+        run: node --test tests/part21-onboarding-automation-attribution.test.mjs
+      - name: Execute eight-context Import UI suite
+        run: node scripts/qelly-import-staging-workspace-e2e.mjs
+      - name: Validate focused report
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile}from'node:fs/promises';
+          const r=JSON.parse(await readFile('preview/import-staging-workspace-e2e/report.json','utf8'));
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(new Set(r.results.map(x=>x.appearance+'/'+x.width)).size,8);assert.equal(r.fileUploadImplemented,false);assert.equal(r.productionMutation,false);
+          for(const x of r.results){assert.equal(x.outgoingWrites,0);assert.equal(x.layout.overflow,false);assert.equal(x.stylesheetBeforeContent,true);assert.equal(x.fileUploadImplemented,false);assert.equal(x.productionMutation,false);assert.equal(x.fixtureMutations,3);assert.ok(x.focus.width>=2&&x.focus.height>=44);}
+          console.log('QELLY_IMPORT_STAGING_CAPTURE '+JSON.stringify({candidate:"5fee1deab36bec169670404ab5591104985fc31d",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,outgoingWrites:0,fileUploadImplemented:false,productionMutation:false,productionAccepted:false}));
+          NODE
+      - name: Publish private Import evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QELLY_EVIDENCE_IF_EMPTY: error
+        run: node scripts/qelly-private-evidence-transport.mjs upload qelly-import-staging-focus preview/import-staging-workspace-e2e
+  verify:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22'
+      - name: Download exact private Import evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qelly-private-evidence-transport.mjs download qelly-import-staging-focus preview/import-staging-workspace-e2e
+      - name: Independently verify report and screenshots
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import{readFile,readdir}from'node:fs/promises';import{createHash}from'node:crypto';
+          const root='preview/import-staging-workspace-e2e/',bytes=await readFile(root+'report.json'),r=JSON.parse(bytes);
+          assert.equal(r.status,'passed');assert.equal(r.results.length,8);assert.equal(r.fileUploadImplemented,false);assert.equal(r.productionMutation,false);
+          for(const x of r.results){assert.equal(x.outgoingWrites,0);assert.equal(x.layout.overflow,false);}
+          const pngs=(await readdir(root)).filter(x=>x.endsWith('.png')).sort();assert.equal(pngs.length,8);
+          for(const file of pngs){const b=await readFile(root+file);assert.ok(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));}
+          console.log('QELLY_IMPORT_STAGING_READBACK '+JSON.stringify({candidate:"5fee1deab36bec169670404ab5591104985fc31d",base:"450ce08a20b54c97242a8ccd8ddfef6d821acb36",runner:process.env.GITHUB_SHA,contexts:8,images:8,reportSha256:createHash('sha256').update(bytes).digest('hex'),independentReadOnlyJob:true,productionAccepted:false}));
+          NODE
