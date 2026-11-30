@@ -63,8 +63,8 @@ export const uiuxCandidateManifest={
     "apps/web/public/assets/routes/asset-dossier.css": "9032573c34bc45196dc681cd0fcbcaa4697cd97a",
     "scripts/qelly-asset-dossier-boxless-e2e.mjs": "7333622af4013a2bb32d7a89ae46c34a0c4dcb2d",
     "tests/public-live-asset-dossier.test.mjs": "835210e44c3d6377531aaa524c946755280ce06b",
-    "apps/web/public/assets/qelly-wave-cq-calculator-experience.css": "d28f8f60bb95dd086490d2c69c4b0461ac688742",
-    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "417fa1015edd422cbbf28fd99a8931f1bbbb199e"
+    "apps/web/public/assets/qelly-wave-cq-calculator-experience.css": "fcb4ff3cf5caa35635c1ada03f26b2aa4ef0be90",
+    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "c814a241db05b8780111fa3b71f9e352ee6836e4"
   },
   "mandatoryUnchanged": {
     "apps/web/public/assets/route-registry.mjs": "e741b76c9ca0a62071b8ea03b90bd57bad49529d",
