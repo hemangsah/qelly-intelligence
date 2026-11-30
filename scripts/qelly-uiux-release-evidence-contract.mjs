@@ -33,9 +33,13 @@ export function validateScreenEvidence(manifest,routes){
  assert.equal(manifest.failed,0);
  assert.deepEqual(manifest.missing,[]);
  validateMatrix(manifest.renders,routes,{kind:'screen'});
+ const authByRoute=new Map(routes.map(r=>[r.route,r.public!==true]));
+ const publicByRoute=new Map(routes.map(r=>[r.route,r.public===true]));
  for(const row of manifest.renders){
   assert.equal(row.status,'passed',row.route);
   assert.equal(row.resolvedAppearance,row.appearance,row.route);
+  assert.equal(row.public,publicByRoute.get(row.route),row.route+' public route identity');
+  assert.equal(row.authenticatedFixture,authByRoute.get(row.route),row.route+' visual auth-state fixture');
   assert.ok(typeof row.file==='string'&&row.file.length>0,row.route+' screenshot path');
   assert.ok(row.dimensions?.width===(row.viewport==='desktop'?1440:390),row.route+' screenshot viewport width');
  }
@@ -59,6 +63,25 @@ export function validateAccessibilityEvidence(log,routes){
   assert.equal(row.resolvedAppearance,row.appearance,row.route);
   assert.equal(row.authenticated,authByRoute.get(row.route),row.route+' auth-state fixture');
   assert.ok(row.checks?.overflow<=1,row.route+' horizontal overflow');
+ }
+ return true;
+}
+
+export function validateScreenBatchAuthentication(batch,routes){
+ assert.equal(batch.registryRouteCount,72,'batch registry route count');
+ assert.ok(Number.isInteger(batch.start)&&Number.isInteger(batch.end)&&batch.start>=0&&batch.end>batch.start&&batch.end<=72,'batch bounds');
+ assert.equal(batch.routeCount,batch.end-batch.start,'batch route count');
+ assert.equal(batch.renderCount,batch.routeCount*4,'batch render count');
+ assert.equal(batch.authenticationEvidence?.anonymousConfigAuthenticated,false,'anonymous preflight');
+ assert.equal(batch.authenticationEvidence?.authenticatedConfigAuthenticated,true,'authenticated config preflight');
+ assert.equal(batch.authenticationEvidence?.authenticatedStatusAuthenticated,true,'authenticated status preflight');
+ assert.ok(typeof batch.authenticationEvidence?.fixtureSession==='string'&&batch.authenticationEvidence.fixtureSession.length>0,'fixture session');
+ const routeMap=new Map(routes.map(r=>[r.route,r.public===true]));
+ for(const row of batch.results){
+  assert.ok(routeMap.has(row.route),'unknown batch route '+row.route);
+  const isPublic=routeMap.get(row.route);
+  assert.equal(row.public,isPublic,row.route+' batch public identity');
+  assert.equal(row.authenticatedFixture,!isPublic,row.route+' batch auth fixture');
  }
  return true;
 }
