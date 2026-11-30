@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 export function validateCandidateManifest(manifest){
  assert.equal(manifest.schema,'qelly.uiux-global-candidate/1');
  assert.match(manifest.productionBase,/^[a-f0-9]{40}$/);
- assert.equal(Object.keys(manifest.sourceGroups).length,8);
+ assert.equal(Object.keys(manifest.sourceGroups).length,9);
  for(const sha of Object.values(manifest.sourceGroups))assert.match(sha,/^[a-f0-9]{40}$/);
  const files=Object.entries(manifest.productFiles);
- assert.equal(files.length,56);
- assert.equal(new Set(files.map(([path])=>path)).size,56);
+ assert.equal(files.length,58);
+ assert.equal(new Set(files.map(([path])=>path)).size,58);
  for(const [path,sha] of files){
   assert.ok(path.startsWith('apps/web/public/')||path.startsWith('scripts/')||path.startsWith('tests/'),path);
   assert.ok(!manifest.forbiddenDiffPrefixes.some(prefix=>path.startsWith(prefix)),path);
   assert.match(sha,/^[a-f0-9]{40}$/);
  }
  const gates=Object.entries(manifest.mandatoryUnchanged);
- assert.equal(gates.length,16);
- assert.equal(new Set(gates.map(([path])=>path)).size,16);
+ assert.equal(gates.length,18);
+ assert.equal(new Set(gates.map(([path])=>path)).size,18);
  for(const [path,sha] of gates){assert.ok(!manifest.productFiles[path],'mandatory gate cannot also be a product candidate '+path);assert.match(sha,/^[a-f0-9]{40}$/);}
  assert.equal(manifest.expected.routeCount,72);
  assert.equal(manifest.expected.appearanceContexts,manifest.expected.routeCount*2*2);
