@@ -75,7 +75,7 @@ html[data-product-surface="production"] .q-auth-card h2{
   line-height:1.08!important;
   letter-spacing:-.025em!important;
 }
-html[data-product-surface="production"] .q-muted-copy:not(:where(.q-v6-account-page,.q-v6-account-page *)){font-size:10px!important;line-height:1.45!important;color:var(--q-product-muted)!important}
+html[data-product-surface="production"] .q-auth-page .q-muted-copy{font-size:12px!important;line-height:1.5!important;color:var(--q-product-muted)!important}
 html[data-product-surface="production"] .q-auth-form{
   gap:10px!important;
   margin-top:16px!important;
