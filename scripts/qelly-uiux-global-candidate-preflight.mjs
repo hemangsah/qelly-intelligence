@@ -17,7 +17,10 @@ const qualificationFiles=[
  'scripts/qelly-private-evidence-anonymous-denial.mjs',
  'scripts/qelly-private-evidence-transport.mjs',
  'tests/qelly-private-evidence-anonymous-denial.test.mjs',
- 'scripts/qelly-uiux-global-qualification-fast-preflight.mjs'
+ 'scripts/qelly-uiux-global-qualification-fast-preflight.mjs',
+ 'scripts/qelly-uiux-release-evidence-contract.mjs',
+ 'tests/qelly-uiux-release-evidence-contract.test.mjs',
+ 'scripts/qelly-uiux-release-evidence-postflight.mjs'
 ];
 const diff=run(['diff','--name-only',manifest.productionBase+'...'+head]).split('\n').filter(Boolean).sort();
 validateDiffPaths(diff,manifest,qualificationFiles);

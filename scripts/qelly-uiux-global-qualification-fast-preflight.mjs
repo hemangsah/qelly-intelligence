@@ -9,7 +9,8 @@ const unitTests=[
  'tests/qelly-uiux-global-candidate-contract.test.mjs',
  'tests/qelly-private-evidence-anonymous-denial.test.mjs',
  'tests/qelly-import-center-input-contract.test.mjs',
- 'tests/qelly-up-workspace-batch-contract.test.mjs'
+ 'tests/qelly-up-workspace-batch-contract.test.mjs',
+ 'tests/qelly-uiux-release-evidence-contract.test.mjs'
 ];
 const test=spawnSync(process.execPath,['--test',...unitTests],{stdio:'inherit',env:{...process.env}});
 if(test.error)throw test.error;
