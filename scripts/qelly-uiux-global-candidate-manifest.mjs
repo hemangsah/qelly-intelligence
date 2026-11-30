@@ -8,7 +8,8 @@ export const uiuxCandidateManifest={
     "theme": "07f6652d15ed8675bb5d165296e49ccac78a7e93",
     "verify": "bfb96534a9395dfdaa3eaf90da5d2686bf257ea3",
     "assetDossier": "cd3e259ffbb17b06a1995b1462d693c8f0b2725d",
-    "calculator": "eb07ef75301a864cc0398f579684e04ddeee388c"
+    "calculator": "eb07ef75301a864cc0398f579684e04ddeee388c",
+    "indicator": "f0d291842d3746df98e89b843186749464e59398"
   },
   "productFiles": {
     "apps/web/public/assets/ai/qelly-chat.mjs": "2f112fdf32195b66c89c8c888276b46c1c7a2d43",
@@ -64,7 +65,9 @@ export const uiuxCandidateManifest={
     "scripts/qelly-asset-dossier-boxless-e2e.mjs": "7333622af4013a2bb32d7a89ae46c34a0c4dcb2d",
     "tests/public-live-asset-dossier.test.mjs": "835210e44c3d6377531aaa524c946755280ce06b",
     "apps/web/public/assets/qelly-wave-cq-calculator-experience.css": "fcb4ff3cf5caa35635c1ada03f26b2aa4ef0be90",
-    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "7dd21c1f71a15b874804926dfb9c5bd9c9113978"
+    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "7dd21c1f71a15b874804926dfb9c5bd9c9113978",
+    "apps/web/public/assets/qelly-v54-indicator-progressive-density.css": "05f48b31d3d2fa271d0ecab1d215ce6bfe8a216a",
+    "scripts/qelly-indicator-library-current-e2e.mjs": "b0394abe25a44ef4b942a49996f1a86a16338d2e"
   },
   "mandatoryUnchanged": {
     "apps/web/public/assets/route-registry.mjs": "e741b76c9ca0a62071b8ea03b90bd57bad49529d",
@@ -80,7 +83,9 @@ export const uiuxCandidateManifest={
     "scripts/qelly-discovery-surface-e2e.mjs": "b5acaf2908ab40fa55a47092b3ad239bfdc8d5dd",
     "scripts/qelly-chat-rich-content-e2e.mjs": "69fda107eb3520ea53cffe551d04dd5fa770c82e",
     "scripts/qelly-mt5-upload-e2e.mjs": "65c6009964c30f083369343edb514c0910cd5fb7",
-    "scripts/qelly-mt5-public-duplicate-e2e.mjs": "a4e91ac77dbf7fb9f2a2bb7340e22aefa7b1de26"
+    "scripts/qelly-mt5-public-duplicate-e2e.mjs": "a4e91ac77dbf7fb9f2a2bb7340e22aefa7b1de26",
+    "tests/qelly-v54-indicator-progressive-density.test.mjs": "2bcd3ecf32fb6ff4005224ec8103a23d31d15027",
+    "scripts/validate-production-indicator-browser.mjs": "562ba76270bc7f23e0b5fb609764f7ea19a3bf76"
   },
   "expected": {
     "routeCount": 72,
