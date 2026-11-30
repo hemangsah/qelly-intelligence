@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 export function validateCandidateManifest(manifest){
  assert.equal(manifest.schema,'qelly.uiux-global-candidate/1');
  assert.match(manifest.productionBase,/^[a-f0-9]{40}$/);
- assert.equal(Object.keys(manifest.sourceGroups).length,6);
+ assert.equal(Object.keys(manifest.sourceGroups).length,7);
  for(const sha of Object.values(manifest.sourceGroups))assert.match(sha,/^[a-f0-9]{40}$/);
  const files=Object.entries(manifest.productFiles);
- assert.equal(files.length,52);
- assert.equal(new Set(files.map(([path])=>path)).size,52);
+ assert.equal(files.length,54);
+ assert.equal(new Set(files.map(([path])=>path)).size,54);
  for(const [path,sha] of files){
   assert.ok(path.startsWith('apps/web/public/')||path.startsWith('scripts/')||path.startsWith('tests/'),path);
   assert.ok(!manifest.forbiddenDiffPrefixes.some(prefix=>path.startsWith(prefix)),path);

@@ -7,7 +7,8 @@ export const uiuxCandidateManifest={
     "identity": "90447c1956b3b398ce9cefd276b3914ed7788a88",
     "theme": "07f6652d15ed8675bb5d165296e49ccac78a7e93",
     "verify": "bfb96534a9395dfdaa3eaf90da5d2686bf257ea3",
-    "assetDossier": "cd3e259ffbb17b06a1995b1462d693c8f0b2725d"
+    "assetDossier": "cd3e259ffbb17b06a1995b1462d693c8f0b2725d",
+    "calculator": "eb07ef75301a864cc0398f579684e04ddeee388c"
   },
   "productFiles": {
     "apps/web/public/assets/ai/qelly-chat.mjs": "2f112fdf32195b66c89c8c888276b46c1c7a2d43",
@@ -61,7 +62,9 @@ export const uiuxCandidateManifest={
     "apps/web/public/assets/app.js": "af780b7d990ac9a73469a83a5495e24440295d8c",
     "apps/web/public/assets/routes/asset-dossier.css": "9032573c34bc45196dc681cd0fcbcaa4697cd97a",
     "scripts/qelly-asset-dossier-boxless-e2e.mjs": "7333622af4013a2bb32d7a89ae46c34a0c4dcb2d",
-    "tests/public-live-asset-dossier.test.mjs": "835210e44c3d6377531aaa524c946755280ce06b"
+    "tests/public-live-asset-dossier.test.mjs": "835210e44c3d6377531aaa524c946755280ce06b",
+    "apps/web/public/assets/qelly-wave-cq-calculator-experience.css": "d28f8f60bb95dd086490d2c69c4b0461ac688742",
+    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "417fa1015edd422cbbf28fd99a8931f1bbbb199e"
   },
   "mandatoryUnchanged": {
     "apps/web/public/assets/route-registry.mjs": "e741b76c9ca0a62071b8ea03b90bd57bad49529d",
