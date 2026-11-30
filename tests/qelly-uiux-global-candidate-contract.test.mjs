@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {uiuxCandidateManifest} from '../scripts/qelly-uiux-global-candidate-manifest.mjs';
 import {validateCandidateManifest,validateDiffPaths} from '../scripts/qelly-uiux-global-candidate-contract.mjs';
 
-test('accept canonical global candidate manifest with Verify Asset Dossier and Calculator convergence',()=>assert.equal(validateCandidateManifest(uiuxCandidateManifest),true));
+test('accept canonical global candidate manifest with Verify Asset Dossier Calculator and Indicator convergence',()=>assert.equal(validateCandidateManifest(uiuxCandidateManifest),true));
 test('reject route cardinality drift',()=>{const x=structuredClone(uiuxCandidateManifest);x.expected.routeCount=71;assert.throws(()=>validateCandidateManifest(x));});
 test('reject missing mandatory qualification gate',()=>{const x=structuredClone(uiuxCandidateManifest);delete x.mandatoryUnchanged[Object.keys(x.mandatoryUnchanged)[0]];assert.throws(()=>validateCandidateManifest(x));});
 test('reject malformed mandatory gate hash',()=>{const x=structuredClone(uiuxCandidateManifest);x.mandatoryUnchanged[Object.keys(x.mandatoryUnchanged)[0]]='bad';assert.throws(()=>validateCandidateManifest(x));});
