@@ -15,7 +15,7 @@ export const uiuxCandidateManifest={
     "apps/web/public/assets/qelly-mt5-analyzer.css": "7a40ce23e90c705207a9a7ac5b7318b1a5a459b4",
     "apps/web/public/assets/qelly-mt5-visuals.css": "8f2cb6e93f2f21032b6ea8b9c96012b075600d38",
     "apps/web/public/assets/qelly-mt5-visuals.mjs": "f4f4f73f4b1fc04abd952c337676655c38b75b76",
-    "apps/web/public/assets/qelly-v7-identity-workbench.css": "cfe80449e53e31507f06da10fdf4f079ffc59b50",
+    "apps/web/public/assets/qelly-v7-identity-workbench.css": "3ca96f9ecb02bd9a3ceb50938fa42167e0dc5e90",
     "apps/web/public/assets/research-workspace-v2.css": "1f260c64545f5449337e0e60de8f6d1bef8baa43",
     "apps/web/public/assets/routes/advanced-chart-v2.css": "f80706dd887406ad8bd34d0c0dd3f14d19bd195f",
     "apps/web/public/assets/routes/advanced-chart.mjs": "53d47794e789a66fda99356a6f1d01201666fbc9",
@@ -64,7 +64,7 @@ export const uiuxCandidateManifest={
     "scripts/qelly-asset-dossier-boxless-e2e.mjs": "7333622af4013a2bb32d7a89ae46c34a0c4dcb2d",
     "tests/public-live-asset-dossier.test.mjs": "835210e44c3d6377531aaa524c946755280ce06b",
     "apps/web/public/assets/qelly-wave-cq-calculator-experience.css": "fcb4ff3cf5caa35635c1ada03f26b2aa4ef0be90",
-    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "c814a241db05b8780111fa3b71f9e352ee6836e4"
+    "scripts/qelly-calculator-discovery-editorial-e2e.mjs": "7dd21c1f71a15b874804926dfb9c5bd9c9113978"
   },
   "mandatoryUnchanged": {
     "apps/web/public/assets/route-registry.mjs": "e741b76c9ca0a62071b8ea03b90bd57bad49529d",
