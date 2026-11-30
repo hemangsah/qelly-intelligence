@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {resolve,relative,sep,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import {requireStrictAnonymous404} from './qelly-private-evidence-anonymous-denial.mjs';
 const repo='hemangsah/qelly-intelligence',maxBytes=2_000_000_000,maxExpanded=4_000_000_000;
 export function identity(env){
  assert.equal(env.GITHUB_REPOSITORY,repo);assert.match(env.GITHUB_SHA,/^[a-f0-9]{40}$/);const source=env.QELLY_EVIDENCE_SOURCE_SHA||env.QELLY_SCREEN_EVIDENCE_SHA||env.GITHUB_SHA;assert.match(source,/^[a-f0-9]{40}$/);
@@ -119,8 +120,8 @@ async function run(){
   const r=await fetch(base+'/releases/assets/'+asset.id,{headers:{...headers,accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});let response=r;if(r.status!==200){assert.equal(r.status,302);response=await fetch(assetRedirect(r.headers.get('location')),{redirect:'error',signal:AbortSignal.timeout(180000)});assert.equal(response.status,200);}const handle=await import('node:fs/promises').then(fs=>fs.open(zipPath,'wx'));let length=0;try{for await(const chunk of response.body){length+=chunk.length;assert.ok(length<=asset.size);let at=0;while(at<chunk.length){const w=await handle.write(chunk,at,chunk.length-at);assert.ok(w.bytesWritten>0);at+=w.bytesWritten;}}}finally{await handle.close();}assert.equal(length,asset.size);const digest=await fileHash(zipPath);assert.equal('sha256:'+digest,asset.digest);
   const destination=resolve(pathArg),workspace=await realpath(process.env.GITHUB_WORKSPACE),temp=await realpath(process.env.RUNNER_TEMP);assert.ok([workspace,temp].some(p=>destination.startsWith(p+sep)),'Evidence destination must be inside the cloud workspace or runner temp');
   const extractCode=extractArchivePython;
-  const verified=JSON.parse(execFileSync('python3',['-c',extractCode,zipPath,destination,JSON.stringify({schema:'qelly.private-evidence-bundle/2.0',...id,name,productionAccepted:false})],{encoding:'utf8',maxBuffer:1000000}));const anonymous=await fetch(base+'/releases/assets/'+asset.id,{headers:{accept:'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});await anonymous.body?.cancel();assert.equal(anonymous.status,404);
-  console.log('QELLY_PRIVATE_EVIDENCE_DOWNLOAD '+JSON.stringify({...id,name,releaseId:release.id,assetId:asset.id,bytes:length,sha256:digest,...verified,anonymousDenied:true,productionAccepted:false}));
+  const verified=JSON.parse(execFileSync('python3',['-c',extractCode,zipPath,destination,JSON.stringify({schema:'qelly.private-evidence-bundle/2.0',...id,name,productionAccepted:false})],{encoding:'utf8',maxBuffer:1000000}));const anonymous=await requireStrictAnonymous404(fetch,base+'/releases/assets/'+asset.id,{headers:{accept:'application/octet-stream','x-github-api-version':'2022-11-28','user-agent':'qelly-private-evidence-anonymous-denial/1.0'}});
+  console.log('QELLY_PRIVATE_EVIDENCE_DOWNLOAD '+JSON.stringify({...id,name,releaseId:release.id,assetId:asset.id,bytes:length,sha256:digest,...verified,anonymousDenied:true,anonymousDenialStatus:anonymous.status,anonymousDenialAttempt:anonymous.attempt,productionAccepted:false}));
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await run();
