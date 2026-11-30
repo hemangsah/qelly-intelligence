@@ -20,7 +20,8 @@ const qualificationFiles=[
  'scripts/qelly-uiux-global-qualification-fast-preflight.mjs',
  'scripts/qelly-uiux-release-evidence-contract.mjs',
  'tests/qelly-uiux-release-evidence-contract.test.mjs',
- 'scripts/qelly-uiux-release-evidence-postflight.mjs'
+ 'scripts/qelly-uiux-release-evidence-postflight.mjs',
+ 'scripts/qelly-tool-library-batch.mjs'
 ];
 const diff=run(['diff','--name-only',manifest.productionBase+'...'+head]).split('\n').filter(Boolean).sort();
 validateDiffPaths(diff,manifest,qualificationFiles);

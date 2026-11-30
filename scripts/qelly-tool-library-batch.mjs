@@ -1,0 +1,19 @@
+import assert from'node:assert/strict';import{spawnSync,execFileSync}from'node:child_process';import{mkdir,readFile,readdir,lstat,writeFile}from'node:fs/promises';import{createHash}from'node:crypto';import path from'node:path';import{PNG}from'pngjs';
+const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.match(head,/^[a-f0-9]{40}$/);assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim(),'','Tracked checkout must be clean');
+for(const file of['BUILD_INFO.json','qelly-release.json']){const built=JSON.parse(await readFile(path.join('dist/frontend',file),'utf8'));assert.equal(built.releaseSha,head,file+' exact source identity');}
+const specs=[
+ {name:'calculator',script:'scripts/qelly-calculator-discovery-editorial-e2e.mjs',dir:'preview/calculator-discovery-editorial-e2e',prefix:'calculator-center',truth:'formulaDefinitionsModified'},
+ {name:'formula',script:'scripts/qelly-formula-library-current-e2e.mjs',dir:'preview/formula-library-current-e2e',prefix:'formula-library',truth:'formulaEngineModified'},
+ {name:'indicator',script:'scripts/qelly-indicator-library-current-e2e.mjs',dir:'preview/indicator-library-current-e2e',prefix:'indicator-library',truth:'indicatorEngineModified'}
+],widths=[1440,768,390,320],appearances=['dark','light'],output='preview/tool-library-batch';
+for(const dir of[output,...specs.map(x=>x.dir)]){try{await lstat(dir);throw Error('Refusing stale evidence directory: '+dir);}catch(error){if(error.code!=='ENOENT')throw error;}}
+await mkdir(output,{recursive:true});const sha=b=>createHash('sha256').update(b).digest('hex'),receipts=[];
+for(const spec of specs){const run=spawnSync(process.execPath,[spec.script],{stdio:'inherit',timeout:15*60*1000,env:{...process.env,QELLY_SCREEN_EVIDENCE_SHA:head,QELLY_EVIDENCE_SOURCE_SHA:head}});if(run.error)throw run.error;assert.equal(run.status,0,spec.script+' failed');
+ const bytes=await readFile(path.join(spec.dir,'report.json')),report=JSON.parse(bytes);assert.equal(report.status,'passed',spec.name);assert.equal(report.sourceSha,head,spec.name);assert.equal(report[spec.truth],false,spec.name+' computation bytes');assert.equal(report.results.length,8,spec.name);
+ const expected=appearances.flatMap(a=>widths.map(w=>a+'/'+w)).sort(),actual=report.results.map(row=>{assert.equal(row.protectedWrites,0,spec.name+' writes');return row.appearance+'/'+row.width;}).sort();assert.deepEqual(actual,expected,spec.name+' context matrix');
+ const names=(await readdir(spec.dir)).filter(n=>n.endsWith('.png')).sort(),expectedNames=appearances.flatMap(a=>widths.map(w=>spec.prefix+'-'+a+'-'+w+'.png')).sort();assert.deepEqual(names,expectedNames,spec.name+' exact screenshots');
+ const images=[];for(const name of names){const body=await readFile(path.join(spec.dir,name)),decoded=PNG.sync.read(body,{checkCRC:true}),expectedWidth=Number(name.match(/-(1440|768|390|320)\.png$/)?.[1]);assert.equal(decoded.width,expectedWidth,name+' decoded width');assert.ok(decoded.height>0,name+' decoded height');images.push({name,width:decoded.width,height:decoded.height,bytes:body.length,sha256:sha(body)});}
+ receipts.push({name:spec.name,contexts:8,reportSha256:sha(bytes),images});
+}
+await writeFile(path.join(output,'report.json'),JSON.stringify({status:'passed',sourceSha:head,suites:receipts.length,contexts:receipts.reduce((n,r)=>n+r.contexts,0),receipts,calculationSemanticsModified:false,browserExecuted:true,securityExecuted:false,independentPrivateEvidenceReadback:false,productionAccepted:false},null,2)+'\n');
+assert.equal(receipts.length,3);console.log(JSON.stringify({status:'passed',head,suites:3,contexts:24,productionAccepted:false}));
