@@ -47,7 +47,7 @@ jobs:
           ref: a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2
           path: .semgrep-rule-snapshot
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
@@ -74,7 +74,7 @@ jobs:
         with:
           ref: ${{ env.QELLY_SECURITY_SOURCE_SHA }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
       - name: Reconstruct only checksum-qualified security JSON
@@ -102,7 +102,7 @@ jobs:
         with:
           ref: ${{ env.QELLY_SECURITY_SOURCE_SHA }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
       - uses: ./.github/actions/private-evidence-download
