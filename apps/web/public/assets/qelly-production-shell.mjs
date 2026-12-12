@@ -1,6 +1,7 @@
 /* Qelly production shell — customer-facing convergence runtime. */
 
 import { productDomains, routeDefinitions } from './route-registry.mjs';
+import {canonicalRouteName} from './hash-route-state.mjs';
 
 const root=document.documentElement;
 const main=document.getElementById('main');
@@ -62,7 +63,7 @@ const phraseMap=new Map([
   ['demonstration feeds are live market truth','unverified feeds are live market truth']
 ]);
 
-function routeName(){return location.hash.replace(/^#\/?/,'').split(/[/?#]/)[0]||'feature-universe';}
+function routeName(){return canonicalRouteName(location.hash);}
 
 function escapeNavigationText(value){
   return String(value??'').replace(/[&<>'"]/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));

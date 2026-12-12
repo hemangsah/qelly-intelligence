@@ -1,5 +1,12 @@
 import * as routeRegistry from '../apps/web/public/assets/route-registry.mjs';
+import {ROUTE_ALIASES,parseHashRoute,canonicalRouteName} from '../apps/web/public/assets/hash-route-state.mjs';
 const {routeDefinitions}=routeRegistry;
+
+// Emit the same parser into the external, parser-time script. No runtime eval,
+// dynamic code loading or second handwritten alias table.
+export function prepaintRouteResolverScript(){
+  return `(()=>{const ROUTE_ALIASES=Object.freeze(${JSON.stringify(ROUTE_ALIASES)});\n${parseHashRoute.toString()}\n${canonicalRouteName.toString()}\nwindow.__QELLY_PREPAINT_RESOLVE_ROUTE__=canonicalRouteName;})();\n`;
+}
 
 export function prepaintRouteTitles(){
   return Object.fromEntries(routeDefinitions.map((route)=>[route.route,route.seoTitle??route.label+' · Qelly Intelligence']));
