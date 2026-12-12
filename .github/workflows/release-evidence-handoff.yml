@@ -30,6 +30,7 @@ jobs:
           BROWSER_RUN_URL: ${{ github.event.workflow_run.url }}
           BROWSER_RUN_ID: ${{ github.event.workflow_run.id }}
           BROWSER_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BROWSER_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
           api_get() {
@@ -43,13 +44,22 @@ jobs:
           run_json="$(api_get "$BROWSER_RUN_URL")"
           test "$(jq -r '.id' <<<"$run_json")" = "$BROWSER_RUN_ID"
           test "$(jq -r '.name' <<<"$run_json")" = 'Browser E2E'
+          test "$(jq -r '.run_attempt' <<<"$run_json")" = "$BROWSER_RUN_ATTEMPT"
+          [[ "$BROWSER_RUN_ID" =~ ^[1-9][0-9]*$ && "$BROWSER_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
           test "$(jq -r '.event' <<<"$run_json")" = 'pull_request'
           test "$(jq -r '.status' <<<"$run_json")" = 'completed'
           test "$(jq -r '.conclusion' <<<"$run_json")" = 'success'
           sha="$(jq -r '.head_sha' <<<"$run_json")"
           test "$sha" = "$BROWSER_HEAD_SHA"
-          test "${#sha}" -eq 40
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           test "$(jq -r '.head_repository.full_name' <<<"$run_json")" = "$GITHUB_REPOSITORY"
+
+          jobs="$(api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN_ID/attempts/$BROWSER_RUN_ATTEMPT/jobs?per_page=100")"
+          jq -e '
+            .total_count == 3 and (.jobs | length == 3)
+            and ([.jobs[].name] | sort) == (["capture-and-package","Verify published browser evidence in cloud","publish-independent-receipts"] | sort)
+            and all(.jobs[]; .status == "completed" and .conclusion == "success")
+          ' <<<"$jobs" >/dev/null
 
           # Browser E2E API runs sometimes return pull_requests: []. Resolve
           # the matching open PR by commit, never guess from an empty array.
@@ -70,14 +80,37 @@ jobs:
           fi
           test "$(jq -r '.base.ref' <<<"$pr_json")" = 'release/qelly-global-public-beta'
 
-          artifacts_json="$(api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$BROWSER_RUN_ID/artifacts?per_page=100")"
-          archive_name="qelly-complete-all-screens-$sha"
-          archive="$(jq -c --arg name "$archive_name" \
-            '[.artifacts[] | select(.name == $name and .expired == false and .size_in_bytes > 1000000)][0] // empty' <<<"$artifacts_json")"
-          test -n "$archive" || { echo 'Exact-head Browser E2E evidence artifact is absent or expired.' >&2; exit 1; }
+          # PR #648 stores immutable evidence in private prereleases, not Actions artifacts.
+          repo_json="$(api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY")"
+          test "$(jq -r '.private' <<<"$repo_json")" = true
+          release_assets() {
+            local group="$1" tag release ref id
+            tag="ui-evidence-run-$BROWSER_RUN_ID-attempt-$BROWSER_RUN_ATTEMPT-${sha:0:12}-$group"
+            release="$(api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$tag")" || return 1
+            jq -e --arg tag "$tag" --arg sha "$sha" '.tag_name == $tag and .target_commitish == $sha and .draft == false and .prerelease == true and (.id | type == "number" and . > 0)' <<<"$release" >/dev/null || return 1
+            ref="$(api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/ref/tags/$tag")" || return 1
+            jq -e --arg sha "$sha" '.object.type == "commit" and .object.sha == $sha' <<<"$ref" >/dev/null || return 1
+            id="$(jq -r '.id' <<<"$release")" || return 1
+            api_get "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100"
+          }
+          capture="$(release_assets capture)" || exit 1
+          receipts="$(release_assets verified-receipts)" || exit 1
+          archive_name="qelly-complete-all-screens-$sha.zip"
+          archive="$(jq -ce --arg name "$archive_name" '
+            [ .[] | select(.name == $name and .state == "uploaded" and .content_type == "application/zip" and .size > 1000000 and .size < 2000000000 and (.digest | type == "string" and test("^sha256:[a-f0-9]{64}$")) and (.id | type == "number" and . > 0)) ]
+            | if length == 1 then .[0] else error("exact private archive absent or ambiguous") end' <<<"$capture")"
+          # All 15 independently published receipts must be present and source-bound.
+          jq -e --arg sha "$sha" '
+            length == 15 and ([.[].name] | sort) ==
+              (["qelly-accessibility-floor-decision-owned-receipt","qelly-account-owned-receipt","qelly-boundary-owned-focused-receipt","qelly-capability-owned-focused-receipt","qelly-cloud-evidence-receipt","qelly-decision-primary-chart-context-readability-receipt","qelly-decision-primary-setup-receipt","qelly-dex-change-lifecycle-receipt","qelly-dex-controls-comparison-candidate-receipt","qelly-dex-controls-typography-green-receipt","qelly-header-pointer-shadow-owned-receipt","qelly-operations-reference-focused-receipt","qelly-readiness-visual-focused-public-recovery-receipt","qelly-theme-owned-focused-receipt","qelly-verify-first-paint-receipt"] | map(.+"-"+$sha+".zip") | sort)
+            and all(.[]; (.name | endswith("-"+$sha+".zip")) and .state == "uploaded" and .content_type == "application/zip" and (.size | type == "number" and . > 0 and . < 2000000000) and (.id | type == "number" and . > 0) and (.digest | type == "string" and test("^sha256:[a-f0-9]{64}$")))
+          ' <<<"$receipts" >/dev/null
+          receipt="$(jq -ce --arg name "qelly-cloud-evidence-receipt-$sha.zip" '[.[] | select(.name == $name)] | if length == 1 then .[0] else error("independent cloud receipt absent or ambiguous") end' <<<"$receipts")"
           archive_id="$(jq -r '.id' <<<"$archive")"
-          archive_size="$(jq -r '.size_in_bytes' <<<"$archive")"
-          test "$archive_id" -gt 0
+          archive_size="$(jq -r '.size' <<<"$archive")"
+          archive_digest="$(jq -r '.digest' <<<"$archive")"
+          receipt_id="$(jq -r '.id' <<<"$receipt")"
+          receipt_digest="$(jq -r '.digest' <<<"$receipt")"
 
           # Require the current trusted Cloudflare Pages check, not a comment,
           # a bot claim or a prior success at a different revision.
@@ -104,6 +137,9 @@ jobs:
           echo "pr_number=$(jq -r '.number' <<<"$pr_json")" >> "$GITHUB_OUTPUT"
           echo "archive_id=$archive_id" >> "$GITHUB_OUTPUT"
           echo "archive_size=$archive_size" >> "$GITHUB_OUTPUT"
+          echo "archive_digest=$archive_digest" >> "$GITHUB_OUTPUT"
+          echo "receipt_id=$receipt_id" >> "$GITHUB_OUTPUT"
+          echo "receipt_digest=$receipt_digest" >> "$GITHUB_OUTPUT"
           echo "cloudflare_check_id=$cf_id" >> "$GITHUB_OUTPUT"
       - name: Checkout verified exact PR head
         if: steps.pr.outputs.eligible == 'true'
@@ -125,10 +161,15 @@ jobs:
             --argjson browserRun "${{ github.event.workflow_run.id }}" \
             --argjson archiveId "${{ steps.pr.outputs.archive_id }}" \
             --argjson archiveBytes "${{ steps.pr.outputs.archive_size }}" \
+            --arg archiveDigest "${{ steps.pr.outputs.archive_digest }}" \
+            --argjson independentReceiptId "${{ steps.pr.outputs.receipt_id }}" \
+            --arg independentReceiptDigest "${{ steps.pr.outputs.receipt_digest }}" \
+            --argjson browserAttempt "${{ github.event.workflow_run.run_attempt }}" \
             --argjson cloudflareCheck "${{ steps.pr.outputs.cloudflare_check_id }}" \
-            '{schema:"qelly.exact-head-evidence-handoff/2.0",headSha:$sha,prNumber:$pr,
-              browser:{runId:$browserRun,conclusion:"success",completeArchiveId:$archiveId,
-                completeArchiveBytes:$archiveBytes,validatedInSourceWorkflow:true},
+            '{schema:"qelly.exact-head-evidence-handoff/3.0",headSha:$sha,prNumber:$pr,
+              browser:{runId:$browserRun,attempt:$browserAttempt,conclusion:"success",completeArchiveId:$archiveId,
+                completeArchiveBytes:$archiveBytes,completeArchiveDigest:$archiveDigest,independentReceiptId:$independentReceiptId,
+                independentReceiptDigest:$independentReceiptDigest,independentReceiptCount:15,validatedInSourceWorkflow:true,storage:"private-release-assets"},
               cloudflare:{checkRunId:$cloudflareCheck,app:"cloudflare-workers-and-pages",
                 conclusion:"success",deploySummaryVerified:true},
               noDuplicateScreenshotCapture:true}' > dist/release-evidence-handoff/receipt.json
@@ -138,12 +179,15 @@ jobs:
             dist/release-evidence-handoff/receipt.json >/dev/null
       - name: Publish small exact-head evidence receipt
         if: steps.pr.outputs.eligible == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: qelly-verified-evidence-receipt-${{ steps.pr.outputs.sha }}
-          path: dist/release-evidence-handoff/receipt.json
-          if-no-files-found: error
-          retention-days: 30
+        # The full archive and independently verified receipts are already durable private assets.
+        # Keep the handoff read-only; do not grant workflow_run a contents-write token.
+        run: |
+          {
+            echo '## Exact-head evidence receipt (private release asset pointers)'
+            echo '```json'
+            cat dist/release-evidence-handoff/receipt.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Link already validated full browser archive
         if: steps.pr.outputs.eligible == 'true'
         env:
@@ -151,11 +195,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_URL: ${{ steps.pr.outputs.pr }}
           ARCHIVE_ID: ${{ steps.pr.outputs.archive_id }}
+          RECEIPT_ID: ${{ steps.pr.outputs.receipt_id }}
+          BROWSER_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BROWSER_SHA: ${{ steps.pr.outputs.sha }}
         run: |
           {
             echo '## Exact-head release evidence'
             echo "PR: $PR_URL"
             echo "Browser E2E: https://github.com/$GH_REPO/actions/runs/$BROWSER_RUN_ID"
-            echo "Verified screenshot archive: https://github.com/$GH_REPO/actions/runs/$BROWSER_RUN_ID/artifacts/$ARCHIVE_ID"
+            echo "Verified screenshot archive (private asset $ARCHIVE_ID): https://github.com/$GH_REPO/releases/tag/ui-evidence-run-$BROWSER_RUN_ID-attempt-$BROWSER_ATTEMPT-${BROWSER_SHA:0:12}-capture"
+            echo "Independent receipt (private asset $RECEIPT_ID): https://github.com/$GH_REPO/releases/tag/ui-evidence-run-$BROWSER_RUN_ID-attempt-$BROWSER_ATTEMPT-${BROWSER_SHA:0:12}-verified-receipts"
             echo 'Original Browser E2E run performed screenshot capture, 72-route completeness checks, accessibility and archive verification. This handoff did not recapture screenshots.'
           } >> "$GITHUB_STEP_SUMMARY"
