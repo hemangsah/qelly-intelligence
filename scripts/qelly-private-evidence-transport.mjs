@@ -11,7 +11,12 @@ export function identity(env){
  assert.equal(env.GITHUB_REPOSITORY,repo);assert.match(env.GITHUB_SHA,/^[a-f0-9]{40}$/);const source=env.QELLY_EVIDENCE_SOURCE_SHA||env.QELLY_SCREEN_EVIDENCE_SHA||env.GITHUB_SHA;assert.match(source,/^[a-f0-9]{40}$/);
  assert.match(env.GITHUB_RUN_ID,/^[1-9][0-9]*$/);assert.match(env.GITHUB_RUN_ATTEMPT,/^[1-9][0-9]*$/);assert.ok(Number.isSafeInteger(Number(env.GITHUB_RUN_ID)));assert.ok(Number.isSafeInteger(Number(env.GITHUB_RUN_ATTEMPT)));
  assert.match(env.QELLY_EVIDENCE_GROUP,/^[a-z0-9][a-z0-9-]{0,59}$/);
- assert.ok(['workflow_dispatch','push','pull_request'].includes(env.GITHUB_EVENT_NAME));
+ // Scheduled evidence is admitted only for the existing production Security Analysis workflow.
+ if(env.GITHUB_EVENT_NAME==='schedule'){
+  assert.equal(env.GITHUB_WORKFLOW,'Security Analysis');
+  assert.equal(env.GITHUB_REF,'refs/heads/release/qelly-global-public-beta');
+  assert.equal(source,env.GITHUB_SHA);
+ }else assert.ok(['workflow_dispatch','push','pull_request'].includes(env.GITHUB_EVENT_NAME));
  return {repository:repo,source,run:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),group:env.QELLY_EVIDENCE_GROUP};
 }
 export function safeName(name){assert.match(name,/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/);assert.ok(!name.includes('..'));return name;}
