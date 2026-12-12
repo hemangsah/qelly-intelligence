@@ -15,8 +15,8 @@ test('a completed Browser E2E run has one exact-head handoff',async()=>{
 test('handoff reuses a validated exact-head archive and trusted Cloudflare preview',async()=>{
  const yaml=await readFile(path,'utf8');
  for(const token of ['commits/$sha/pulls','qelly-complete-all-screens-$sha',
-  '.expired == false and .size_in_bytes > 1000000','cloudflare-workers-and-pages',
-  'contains("Deploy successful!")','qelly-verified-evidence-receipt-']){
+  '.size > 1000000','cloudflare-workers-and-pages','release_assets verified-receipts',
+  'contains("Deploy successful!")','qelly-cloud-evidence-receipt-$sha.zip']){
   assert.ok(yaml.includes(token),token);
  }
  assert.match(yaml,/\.head_sha == \$sha/);
