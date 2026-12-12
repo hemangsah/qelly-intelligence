@@ -4,7 +4,7 @@ import {mkdtemp,writeFile,readFile,access} from 'node:fs/promises';
 import {tmpdir,platform} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync,execFileSync} from 'node:child_process';
-import {identity,safeName,tagFor,assetRedirect,validateRelease,extractArchivePython,packageArchivePython,selectPatternAssets} from '../scripts/qelly-private-evidence-transport.mjs';
+import {identity,safeName,tagFor,assetRedirect,anonymousAssetDenied,validateRelease,extractArchivePython,packageArchivePython,selectPatternAssets} from '../scripts/qelly-private-evidence-transport.mjs';
 const env={GITHUB_REPOSITORY:'hemangsah/qelly-intelligence',GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'123',GITHUB_RUN_ATTEMPT:'2',QELLY_EVIDENCE_GROUP:'assurance-candidate',GITHUB_EVENT_NAME:'workflow_dispatch'},id=identity(env);
 test('source/run/attempt/group identity gives a deterministic non-product tag',()=>assert.equal(tagFor(id),'ui-evidence-run-123-attempt-2-aaaaaaaaaaaa-assurance-candidate'));
 for(const [key,value] of [['GITHUB_REPOSITORY','other/public'],['GITHUB_SHA','x'.repeat(40)],['GITHUB_RUN_ID','0'],['GITHUB_RUN_ATTEMPT','1.5'],['QELLY_EVIDENCE_GROUP','../other'],['GITHUB_EVENT_NAME','pull_request_target']])test('reject invalid identity '+key,()=>assert.throws(()=>identity({...env,[key]:value})));
@@ -12,6 +12,7 @@ for(const name of ['../escape','a/b','a\\b','a..b','-x','a:b'])test('reject unsa
 test('accept bounded evidence filename',()=>assert.equal(safeName('qelly-candidate-abc.123'),'qelly-candidate-abc.123'));
 for(const value of ['http://release-assets.githubusercontent.com/x','https://evil.example/x','https://user:pass@release-assets.githubusercontent.com/x','https://release-assets.githubusercontent.com:444/x'])test('reject credential or foreign redirect '+value,()=>assert.throws(()=>assetRedirect(value)));
 test('accept allowlisted HTTPS asset redirect without credentials',()=>assert.equal(assetRedirect('https://release-assets.githubusercontent.com/x?signature=not-real').hostname,'release-assets.githubusercontent.com'));
+test('anonymous private-release proof accepts only explicit GitHub denial statuses',()=>{for(const status of[403,404])assert.equal(anonymousAssetDenied(status),true,status);for(const status of[200,201,204,301,302,401,429,500])assert.equal(anonymousAssetDenied(status),false,status);});
 const release={id:123,tag_name:tagFor(id),target_commitish:id.source,draft:false,prerelease:true};
 test('validate private evidence prerelease identity',()=>assert.equal(validateRelease(release,id),true));
 for(const [key,value] of [['target_commitish','b'.repeat(40)],['draft',true],['prerelease',false],['tag_name','v1.0'],['id',0]])test('reject mismatched release '+key,()=>assert.throws(()=>validateRelease({...release,[key]:value},id)));
