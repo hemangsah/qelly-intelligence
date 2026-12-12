@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {AUTH_EMAIL_CANARY,CANONICAL_QELLY_PUBLIC_SITE} from '../functions/_lib/email-capability.js';
 import {effectiveDeploymentEnvironment} from './deployment-environment.mjs';
-import {convergePublicRuntimeHtml,prepaintRouteTitles,prepaintRouteContexts,prepaintRouteResolverScript} from './public-shell-convergence.mjs';
+import {convergePublicRuntimeHtml,prepaintRouteTitles,prepaintRouteContexts} from './public-shell-convergence.mjs';
+import {prepaintRouteResolverScript} from './public-shell-convergence.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist/frontend');
