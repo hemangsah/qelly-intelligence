@@ -1,0 +1,42 @@
+{
+  "schema": "qelly.uiux.version-label-audit/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "sourceSweep": {
+    "routeModuleFiles": 77,
+    "patterns": [
+      "Version <number>",
+      "V<number> / V<number>.<number>",
+      "PR #<number>",
+      "Wave <code>",
+      "commit/release SHA",
+      "A1/W1/P22-style route metadata"
+    ],
+    "result": "no-confirmed-user-facing-engineering-label-hit"
+  },
+  "falsePositives": [
+    {
+      "path": "apps/web/public/assets/routes/delivery-operations.mjs",
+      "text": "AWS Signature Version 4",
+      "classification": "protocol terminology; user-relevant"
+    },
+    {
+      "path": "apps/web/public/assets/routes/formula-detail.mjs",
+      "text": "V6",
+      "classification": "source comment; not rendered"
+    }
+  ],
+  "navigationMetadata": {
+    "registryContainsHistoricalMetaCodes": true,
+    "appNavigationRendersHistoricalMetaCodes": false,
+    "renderedMetaStates": [
+      "PUBLIC",
+      "STATIC (static-preview only)"
+    ]
+  },
+  "boundary": "Source sweep does not replace the missing all-route early-paint visual inspection."
+}

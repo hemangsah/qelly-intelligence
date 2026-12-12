@@ -1,0 +1,38 @@
+{
+  "schema": "qelly.uiux.performance-baseline/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "source": "Browser E2E first-paint stability summary at exact production SHA",
+  "metrics": {
+    "maxDomContentLoadedMs": 554,
+    "maxReadyFrameMs": 753,
+    "maxLongTaskMs": 162,
+    "longTasksOver500": 0,
+    "firstPartyLongTasksOver500": 0,
+    "criticalStalls": 0,
+    "maxRouteTransitionMs": 406.9,
+    "maxDomNodes": 1975,
+    "totalMutations": 2384,
+    "maxFcpMs": 1012,
+    "maxLcpMs": 1140,
+    "maxCls": 0.00066,
+    "maxInpMs": 280
+  },
+  "masterTargets": {
+    "lcpMobileMs": 2500,
+    "cls": 0.05,
+    "inpMs": 200
+  },
+  "evaluation": {
+    "lcp": "pass",
+    "cls": "pass",
+    "inp": "needs-remediation",
+    "routeCycle": "pass",
+    "decisionChaos": "pass"
+  },
+  "boundary": "Cloud Browser synthetic evidence, not field RUM. Before/after performance claims require the same source-bound runner."
+}

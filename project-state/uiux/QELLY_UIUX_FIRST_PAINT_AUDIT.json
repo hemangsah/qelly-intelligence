@@ -1,0 +1,54 @@
+{
+  "schema": "qelly.uiux.first-paint-audit/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "synchronousRegistryIdentity": {
+    "routes": 72,
+    "status": "source-contract-pass",
+    "evidence": "qelly-wave-co-first-paint-registry derives prepaint titles and header context from routeDefinitions"
+  },
+  "browserStability": {
+    "coveredRoutes": [
+      "market",
+      "decision-provenance",
+      "calculator-center",
+      "india-finance",
+      "asset"
+    ],
+    "coveredRouteCount": 5,
+    "totalRoutes": 72,
+    "missingRouteCount": 67,
+    "viewports": [
+      "desktop-1440x1000",
+      "mobile-390x844"
+    ],
+    "modes": [
+      "cold",
+      "warm"
+    ],
+    "sampleMs": [
+      0,
+      100,
+      250,
+      500,
+      1000,
+      2000,
+      4000,
+      7000
+    ],
+    "scenarios": 20,
+    "failed": 0
+  },
+  "allRouteSettledMatrix": {
+    "routes": 72,
+    "contextsPerRoute": 4,
+    "renders": 288,
+    "status": "pass"
+  },
+  "status": "not-exhaustive",
+  "nextAcceptance": "Add source-bound cold/warm early+settled Browser evidence for every registered route without duplicating the heavy performance sampling runner."
+}

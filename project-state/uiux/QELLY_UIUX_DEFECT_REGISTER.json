@@ -1,0 +1,92 @@
+{
+  "schema": "qelly.uiux.defect-register/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "scope": "Post-PR572 master UI/UX production continuation. Product defects and assurance/evidence gaps are separate.",
+  "counts": {
+    "confirmedProductP0": 0,
+    "confirmedProductP1": 1,
+    "releaseAssuranceP0": 2,
+    "evidenceCoverageP1": 2,
+    "documentationP2": 1
+  },
+  "items": [
+    {
+      "id": "REL-001",
+      "kind": "release-assurance",
+      "severity": "P0",
+      "status": "candidate-fix-open",
+      "summary": "Release Evidence Handoff still queried retired Actions artifacts after private-release migration.",
+      "evidence": {
+        "failedRun": 47642106406,
+        "failedJob": "exact-pr-evidence",
+        "candidatePr": 657
+      }
+    },
+    {
+      "id": "REL-002",
+      "kind": "release-assurance",
+      "severity": "P0",
+      "status": "candidate-fix-open",
+      "summary": "Scheduled Security Analysis could scan successfully but private evidence identity rejected the schedule event during publication.",
+      "evidence": {
+        "failedRun": 47827868897,
+        "failedJob": "publish-security-review",
+        "candidatePr": 656
+      }
+    },
+    {
+      "id": "UT-001",
+      "kind": "product-quality",
+      "severity": "P1",
+      "status": "open",
+      "summary": "Measured max INP is above the master target.",
+      "evidence": {
+        "maxInpMs": 280,
+        "targetMs": 200,
+        "browserRun": 46239713988
+      }
+    },
+    {
+      "id": "UF-001",
+      "kind": "evidence-coverage",
+      "severity": "P1",
+      "status": "open",
+      "summary": "Cold/warm Browser first-paint stability is representative, not exhaustive across the 72-route registry.",
+      "evidence": {
+        "browserCoveredRoutes": [
+          "market",
+          "decision-provenance",
+          "calculator-center",
+          "india-finance",
+          "asset"
+        ],
+        "coveredRoutes": 5,
+        "totalRoutes": 72,
+        "missingRoutes": 67
+      }
+    },
+    {
+      "id": "UQ-001",
+      "kind": "evidence-coverage",
+      "severity": "P1",
+      "status": "open",
+      "summary": "All-route screenshots use controlled authenticated fixtures for protected routes; real signed-in production journeys are not recertified by that matrix.",
+      "evidence": {
+        "settledRouteMatrix": "72 routes x 4 appearance/viewport renders",
+        "realAuthenticationTested": false
+      }
+    },
+    {
+      "id": "UA-001",
+      "kind": "documentation",
+      "severity": "P2",
+      "status": "resolved-in-this-candidate",
+      "summary": "Seven master-prompt UI/UX audit artifacts were absent at the reconciled production baseline."
+    }
+  ]
+}
