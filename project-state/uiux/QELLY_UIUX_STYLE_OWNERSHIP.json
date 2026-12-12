@@ -1,0 +1,82 @@
+{
+  "schema": "qelly.uiux.style-ownership/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "stylesheetLinks": {
+    "count": 32,
+    "ordered": [
+      "./assets/tokens.css?v=20261014-discovery-surface1",
+      "./assets/app.css",
+      "./assets/qelly-sovereign-v2.css?v=20261014-discovery-surface1",
+      "./assets/qelly-sovereign-v3.css?v=20261014-discovery-surface1",
+      "./assets/qelly-foundations.css",
+      "./assets/ui-rescue.css",
+      "./assets/qelly-premium-reset.css",
+      "./assets/theme-intelligence.css",
+      "./assets/qelly-brand.css",
+      "./assets/qelly-brand-visual-correction.css",
+      "./assets/qelly-worldclass-uiux.css",
+      "./assets/qelly-public-recovery.css",
+      "./assets/qelly-verify.css",
+      "./assets/qelly-verify-evidence.css",
+      "./assets/qelly-runtime-repair.css",
+      "./assets/qelly-font-governance.css",
+      "./assets/qelly-ui-lock-v5.css",
+      "./assets/qelly-ui-lock-v5-markets.css",
+      "./assets/qelly-ui-lock-v5-3.css",
+      "./assets/routes/discovery-hub-enhancement.css",
+      "./assets/routes/intelligence-terminal.css",
+      "./assets/ai/qelly-chat.css",
+      "./assets/qelly-v7-identity-workbench.css",
+      "./assets/qelly-production-shell.css",
+      "./assets/qelly-route-repairs.css",
+      "./assets/qelly-route-convergence.css",
+      "./assets/qelly-modern-interaction-polish.css?v=20261014-discovery-surface1",
+      "./assets/qelly-premium-theme.css?v=20261014-discovery-surface1",
+      "./assets/qelly-product-experience.css?v=20261014-discovery-surface1",
+      "./assets/qelly-navigation-v2.css?v=20260831-header3",
+      "./assets/qelly-growth-runtime.css",
+      "./assets/qelly-semantic-design-system.css"
+    ]
+  },
+  "canonicalProductionContract": [
+    "qelly-production-shell.css",
+    "qelly-route-repairs.css",
+    "qelly-route-convergence.css",
+    "qelly-premium-theme.css",
+    "qelly-product-experience.css",
+    "qelly-navigation-v2.css"
+  ],
+  "observations": {
+    "canonicalContractOwner": "apps/web/public/assets/qelly-production-shell.mjs::verifyCanonicalStylesheetContract",
+    "historicalLayersRetained": [
+      "./assets/qelly-sovereign-v2.css?v=20261014-discovery-surface1",
+      "./assets/qelly-sovereign-v3.css?v=20261014-discovery-surface1",
+      "./assets/qelly-premium-reset.css",
+      "./assets/qelly-public-recovery.css",
+      "./assets/qelly-runtime-repair.css",
+      "./assets/qelly-ui-lock-v5.css",
+      "./assets/qelly-ui-lock-v5-markets.css",
+      "./assets/qelly-ui-lock-v5-3.css",
+      "./assets/qelly-v7-identity-workbench.css"
+    ],
+    "dynamicHeadStylesheetMutationInProductionShell": false,
+    "status": "inventory-baselined-not-consolidated"
+  },
+  "followUp": {
+    "wave": "UW",
+    "goal": "Reduce historical duplicate visual ownership only after source-owner and visual parity proof."
+  },
+  "currentProduction": {
+    "sha": "6b1ed0e5aa8373c2a2fc11dcdcb64426ce8c8320",
+    "reconciledAt": "2026-12-12T08:18:15Z",
+    "evidenceBaselineSha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "uiRuntimeSourceChangedSinceEvidenceBaseline": false,
+    "comparisonBoundary": "GitHub compare from evidence baseline to current production contains no apps/web/public changes; release-assurance workflow/scripts/tests changed only.",
+    "exactProductionBrowserRecertification": "not-claimed-by-this-audit"
+  }
+}

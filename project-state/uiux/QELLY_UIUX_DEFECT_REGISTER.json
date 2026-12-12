@@ -1,0 +1,127 @@
+{
+  "schema": "qelly.uiux.defect-register/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "scope": "Post-PR572 master UI/UX production continuation. Product defects and assurance/evidence gaps are separate.",
+  "counts": {
+    "confirmedProductP0": 0,
+    "confirmedProductP1": 1,
+    "releaseAssuranceP0": 1,
+    "releaseAssuranceP0Resolved": 1,
+    "evidenceCoverageP1": 2,
+    "documentationP2": 1
+  },
+  "items": [
+    {
+      "id": "REL-001",
+      "kind": "release-assurance",
+      "severity": "P0",
+      "status": "resolved-production-proven",
+      "summary": "Release Evidence Handoff still queried retired Actions artifacts after private-release migration.",
+      "evidence": {
+        "failedRun": 47642106406,
+        "candidatePr": 657,
+        "mergeCommit": "8e908a58632ff09c6a734323336c529f5cb84266",
+        "successfulProductionWorkflowRunProof": [
+          48929069686,
+          48935876414
+        ],
+        "result": "default-branch Release Evidence Handoff successfully consumed private Browser release assets and independent receipts"
+      }
+    },
+    {
+      "id": "REL-002",
+      "kind": "release-assurance",
+      "severity": "P0",
+      "status": "fix-merged-native-schedule-proof-pending",
+      "summary": "Scheduled Security Analysis could scan successfully but private evidence identity rejected the schedule event during publication.",
+      "evidence": {
+        "failedRun": 47827868897,
+        "successorPr": 659,
+        "mergeCommit": "6b1ed0e5aa8373c2a2fc11dcdcb64426ce8c8320",
+        "prSecurityRun": 48928485892,
+        "prBrowserRun": 48928485923,
+        "repairedHandoffRun": 48935876414,
+        "nativeScheduleCron": "17 3 * * 1",
+        "nativeScheduleProof": "pending"
+      }
+    },
+    {
+      "id": "UT-001",
+      "kind": "product-quality",
+      "severity": "P1",
+      "status": "open",
+      "summary": "Measured INP remains above the 200 ms master target across repeated no-UI-change Browser runs.",
+      "evidence": {
+        "targetMs": 200,
+        "measurements": [
+          {
+            "browserRun": 46239713988,
+            "maxInpMs": 280
+          },
+          {
+            "browserRun": 48915954811,
+            "maxInpMs": 232
+          },
+          {
+            "browserRun": 48918054787,
+            "maxInpMs": 336
+          },
+          {
+            "browserRun": 48928485923,
+            "maxInpMs": 240
+          }
+        ]
+      }
+    },
+    {
+      "id": "UF-001",
+      "kind": "evidence-coverage",
+      "severity": "P1",
+      "status": "open",
+      "summary": "Cold/warm Browser first-paint stability is representative, not exhaustive across the 72-route registry.",
+      "evidence": {
+        "browserCoveredRoutes": [
+          "market",
+          "decision-provenance",
+          "calculator-center",
+          "india-finance",
+          "asset"
+        ],
+        "coveredRoutes": 5,
+        "totalRoutes": 72,
+        "missingRoutes": 67
+      }
+    },
+    {
+      "id": "UQ-001",
+      "kind": "evidence-coverage",
+      "severity": "P1",
+      "status": "open",
+      "summary": "All-route screenshots use controlled authenticated fixtures for protected routes; real signed-in production journeys are not recertified by that matrix.",
+      "evidence": {
+        "settledRouteMatrix": "72 routes x 4 appearance/viewport renders",
+        "realAuthenticationTested": false
+      }
+    },
+    {
+      "id": "UA-001",
+      "kind": "documentation",
+      "severity": "P2",
+      "status": "resolved-in-this-candidate",
+      "summary": "Seven master-prompt UI/UX audit artifacts were absent at the reconciled production baseline."
+    }
+  ],
+  "currentProduction": {
+    "sha": "6b1ed0e5aa8373c2a2fc11dcdcb64426ce8c8320",
+    "reconciledAt": "2026-12-12T08:18:15Z",
+    "evidenceBaselineSha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "uiRuntimeSourceChangedSinceEvidenceBaseline": false,
+    "comparisonBoundary": "GitHub compare from evidence baseline to current production contains no apps/web/public changes; release-assurance workflow/scripts/tests changed only.",
+    "exactProductionBrowserRecertification": "not-claimed-by-this-audit"
+  }
+}
