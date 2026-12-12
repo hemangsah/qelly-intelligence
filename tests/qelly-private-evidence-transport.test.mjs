@@ -84,3 +84,8 @@ test('Linux reproduces the old receipt environment failure and starts bash with 
  const code="const c=await import(process.env.CODEC_URL);const b=c.decodeReceiptBundle([0,1,2].map(i=>process.env['RECEIPT_BUNDLE_'+i]),process.env.RECEIPT_BUNDLE_SHA);console.log(b.length)";
  for(const input of[receiptFixture,Buffer.from(JSON.stringify({value:randomBytes(140000).toString('base64')}))]){const p=encodeReceiptBundle(input);const env={...process.env,QELLY_CODEC_CHECK:code,CODEC_URL:new URL('../scripts/qelly-private-evidence-receipts.mjs',import.meta.url).href,RECEIPT_BUNDLE_SHA:p.sha256};for(let i=0;i<3;i++)env['RECEIPT_BUNDLE_'+i]=p.parts[i];const child=spawnSync('/bin/bash',['-c','exec node --input-type=module -e "$QELLY_CODEC_CHECK"'],{env,encoding:'utf8',timeout:10000,maxBuffer:10000});assert.equal(child.error,undefined);assert.equal(child.status,0,child.stderr);assert.equal(Number(child.stdout.trim()),input.length);}
 });
+
+// Scheduled security evidence must retain exact production source identity.
+const scheduled={...env,GITHUB_EVENT_NAME:'schedule',GITHUB_WORKFLOW:'Security Analysis',GITHUB_REF:'refs/heads/release/qelly-global-public-beta'};
+test('scheduled production security transport retains the same immutable identity',()=>assert.deepEqual(identity(scheduled),id));
+for(const [key,value] of [['GITHUB_WORKFLOW','Browser E2E'],['GITHUB_REF','refs/heads/main'],['QELLY_EVIDENCE_SOURCE_SHA','b'.repeat(40)],['GITHUB_WORKFLOW',undefined],['GITHUB_REF',undefined]])test('reject scheduled security identity mismatch '+key+' '+value,()=>assert.throws(()=>identity({...scheduled,[key]:value})));
