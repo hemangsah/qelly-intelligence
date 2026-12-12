@@ -39,3 +39,12 @@ test('API checks retry transport failures while retaining TLS verification',()=>
  assert.match(source,/Authorization: Bearer \$GH_TOKEN/);
  assert.match(source,/X-GitHub-Api-Version: 2022-11-28/);
 });
+
+test('private release lookup fails closed even when Bash disables errexit in command substitutions',()=>{
+ assert.match(source,/release="\$\(api_get [^\n]+\)" \|\| return 1/);
+ assert.match(source,/<<<"\$release" >\/dev\/null \|\| return 1/);
+ assert.match(source,/<<<"\$ref" >\/dev\/null \|\| return 1/);
+ assert.match(source,/capture="\$\(release_assets capture\)" \|\| exit 1/);
+ assert.match(source,/attempts\/\$BROWSER_RUN_ATTEMPT\/jobs/);
+ for(const name of ['capture-and-package','Verify published browser evidence in cloud','publish-independent-receipts'])assert.ok(source.includes(name));
+});
