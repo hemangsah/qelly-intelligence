@@ -329,7 +329,7 @@ try{
       const context=await browser.newContext({viewport,device_scale_factor:1,reduced_motion:'reduce'});
       const page=await context.newPage();
       await page.addInitScript(()=>{
-        const state={longTasks:[],mutations:0,webVitals:{fcpMs:null,lcpMs:null,cls:null,inpMs:null,interactionCount:0},interactionDurations:{}};
+        const state={longTasks:[],mutations:0,webVitals:{fcpMs:null,lcpMs:null,cls:null,inpMs:null,interactionCount:0},interactionDurations:{},interactionPhases:{},inpAttribution:null};
         Object.defineProperty(window,'__QELLY_PERF_SIGNALS__',{value:state,configurable:true});
         try{
           new PerformanceObserver((list)=>{
@@ -380,11 +380,31 @@ try{
               const interactionId=Number(entry.interactionId||0);
               if(!interactionId)continue;
               const duration=Number(entry.duration||0);
-              state.interactionDurations[interactionId]=Math.max(Number(state.interactionDurations[interactionId]||0),duration);
+              const previous=state.interactionDurations[interactionId];
+              // Keep the same representative event as the existing duration calculation.
+              // No target, key, input value or customer identifier enters the evidence.
+              if(Number.isFinite(duration)&&duration>=0&&(previous===undefined||duration>previous)){
+                const {startTime,processingStart,processingEnd}=entry;
+                const valid=[startTime,processingStart,processingEnd].every(Number.isFinite)&&startTime>=0&&processingStart>=startTime&&processingEnd>=processingStart;
+                const input=valid?processingStart-startTime:null;
+                const processing=valid?processingEnd-processingStart:null;
+                const round=value=>value===null?null:Number(value.toFixed(2));
+                state.interactionPhases[interactionId]={
+                  eventType:['pointerdown','pointerup','click','keydown','keyup','mousedown','mouseup','touchstart','touchend'].includes(entry.name)?entry.name:'other',
+                  durationMs:round(duration),
+                  inputDelayMs:round(input),
+                  processingMs:round(processing),
+                  estimatedPresentationDelayMs:valid?round(Math.max(0,duration-input-processing)):null
+                };
+              }
+              state.interactionDurations[interactionId]=Math.max(Number(previous||0),duration);
             }
             const values=Object.values(state.interactionDurations).map(Number).filter(Number.isFinite).sort((a,b)=>b-a);
             state.webVitals.interactionCount=values.length;
-            state.webVitals.inpMs=values.length?Number(values[Math.min(Math.floor(values.length/50),values.length-1)].toFixed(2)):null;
+            const representative=values.length?values[Math.min(Math.floor(values.length/50),values.length-1)]:null;
+            state.webVitals.inpMs=representative===null?null:Number(representative.toFixed(2));
+            const match=representative===null?undefined:Object.entries(state.interactionDurations).find(([,duration])=>duration===representative);
+            state.inpAttribution=match?state.interactionPhases[match[0]]??null:null;
           }).observe({type:'event',buffered:true,durationThreshold:16});
         }catch{}
         addEventListener('DOMContentLoaded',()=>{
@@ -442,6 +462,7 @@ try{
           mutations:Number(window.__QELLY_PERF_SIGNALS__?.mutations||0),
           domNodes:document.getElementsByTagName('*').length,
           webVitals:{...(window.__QELLY_PERF_SIGNALS__?.webVitals||{})},
+          inpAttribution:window.__QELLY_PERF_SIGNALS__?.inpAttribution??null,
           runtimePerformance:typeof window.__QELLY_RUNTIME_PERFORMANCE__?.snapshot==='function'?window.__QELLY_RUNTIME_PERFORMANCE__.snapshot():null
         }));
         performanceSignals.webVitals.representativeInteraction=representativeInteraction;
