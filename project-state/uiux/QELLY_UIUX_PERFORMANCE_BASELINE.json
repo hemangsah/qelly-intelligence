@@ -1,0 +1,73 @@
+{
+  "schema": "qelly.uiux.performance-baseline/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "source": "Browser E2E first-paint stability summary at exact production SHA",
+  "metrics": {
+    "maxDomContentLoadedMs": 554,
+    "maxReadyFrameMs": 753,
+    "maxLongTaskMs": 162,
+    "longTasksOver500": 0,
+    "firstPartyLongTasksOver500": 0,
+    "criticalStalls": 0,
+    "maxRouteTransitionMs": 406.9,
+    "maxDomNodes": 1975,
+    "totalMutations": 2384,
+    "maxFcpMs": 1012,
+    "maxLcpMs": 1140,
+    "maxCls": 0.00066,
+    "maxInpMs": 280
+  },
+  "masterTargets": {
+    "lcpMobileMs": 2500,
+    "cls": 0.05,
+    "inpMs": 200
+  },
+  "evaluation": {
+    "lcp": "pass",
+    "cls": "pass",
+    "inp": "confirmed-needs-remediation",
+    "routeCycle": "pass",
+    "decisionChaos": "pass"
+  },
+  "boundary": "Cloud Browser synthetic evidence, not field RUM. Historical measurements remain source-bound to their listed SHAs; current production changed no apps/web/public bytes versus the evidence baseline. Before/after remediation claims still require the same runner.",
+  "currentProduction": {
+    "sha": "6b1ed0e5aa8373c2a2fc11dcdcb64426ce8c8320",
+    "reconciledAt": "2026-12-12T08:18:15Z",
+    "evidenceBaselineSha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "uiRuntimeSourceChangedSinceEvidenceBaseline": false,
+    "comparisonBoundary": "GitHub compare from evidence baseline to current production contains no apps/web/public changes; release-assurance workflow/scripts/tests changed only.",
+    "exactProductionBrowserRecertification": "not-claimed-by-this-audit"
+  },
+  "repeatMeasurements": [
+    {
+      "browserRun": 46239713988,
+      "sourceSha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+      "maxInpMs": 280,
+      "role": "historical exact-production baseline"
+    },
+    {
+      "browserRun": 48915954811,
+      "sourceSha": "6ed57a45612018e734a8af2b0ce1f922b691e17c",
+      "maxInpMs": 232,
+      "role": "no-UI-change assurance candidate"
+    },
+    {
+      "browserRun": 48918054787,
+      "sourceSha": "ea66b0d1debf355c4811ad04fd81fe30e9bd389c",
+      "maxInpMs": 336,
+      "role": "audit-only candidate"
+    },
+    {
+      "browserRun": 48928485923,
+      "sourceSha": "2db69f8e1c13b8106261a4317652213423157b27",
+      "maxInpMs": 240,
+      "role": "no-UI-change scheduled-security successor"
+    }
+  ],
+  "repeatConclusion": "All four Event Timing samples exceed the 200 ms master target; treat UT-001 as a reproducible product-quality gap, not a single-run anomaly."
+}

@@ -1,0 +1,683 @@
+{
+  "schema": "qelly.uiux.theme-matrix/1.0",
+  "baseline": {
+    "sha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "browserRun": 46239713988,
+    "browserAttempt": 1,
+    "observedAt": "2026-11-29T09:17:43Z"
+  },
+  "evidence": {
+    "expectedRoutes": 72,
+    "expectedRenders": 288,
+    "renderCount": 288,
+    "pngs": 288,
+    "accessibilityChecks": 288,
+    "accessibilityStatus": "passed",
+    "manifestFailed": 0
+  },
+  "contexts": [
+    "dark-desktop",
+    "light-desktop",
+    "dark-mobile",
+    "light-mobile"
+  ],
+  "routes": [
+    {
+      "route": "auth-login",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "auth-register",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "auth-recovery",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "account-session",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "security-setup",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "passkey-center",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "account-recovery",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "secure-import-vault",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "delivery-operations",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "platform-readiness",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "secret-rotation",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "quarantine-review",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "staging-assurance",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "live-markets",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "calculator-center",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "mt5-report-analyzer",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "india-finance",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "indicator-library",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "formula-library",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "saved-calculations",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "formula-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "indicator-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "calculator-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "saved-calculation-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "theme-personas",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "feature-universe",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "about-qelly",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "discovery-hub",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "asset-rankings",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "search",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "categories",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "venues",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "dex-discovery",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "global-charts",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "converter",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "news-research",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "trust-center",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "asset-intelligence",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "advanced-chart",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "fundamentals-estimates",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "filing-workspace",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "event-calendar",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "comparison-lab",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "market",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "rankings",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "asset",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "watchlist",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "alert-center",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "notification-center",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "screener-lab",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "portfolio-analytics",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "research-workspace",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "onboarding",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "notification-schedules",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "formula-screener",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "portfolio-attribution",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "import-center",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "research-history",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "migration-center",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "theme-lab",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "identity-access",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "data-mesh",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "instrument-master",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "timeseries-lab",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "stream-operations",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "observability",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "decision-provenance",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "qelly-verify",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "security-evidence",
+      "public": false,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "category-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "venue-detail",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    },
+    {
+      "route": "research-article",
+      "public": true,
+      "darkDesktop": "pass",
+      "lightDesktop": "pass",
+      "darkMobile": "pass",
+      "lightMobile": "pass",
+      "manualVisualRecertification": "not-recertified"
+    }
+  ],
+  "boundary": "Automated settled-render matrix only; does not substitute for exhaustive manual-like interaction or cold/warm first-paint acceptance.",
+  "currentProduction": {
+    "sha": "6b1ed0e5aa8373c2a2fc11dcdcb64426ce8c8320",
+    "reconciledAt": "2026-12-12T08:18:15Z",
+    "evidenceBaselineSha": "450ce08a20b54c97242a8ccd8ddfef6d821acb36",
+    "uiRuntimeSourceChangedSinceEvidenceBaseline": false,
+    "comparisonBoundary": "GitHub compare from evidence baseline to current production contains no apps/web/public changes; release-assurance workflow/scripts/tests changed only.",
+    "exactProductionBrowserRecertification": "not-claimed-by-this-audit"
+  }
+}
