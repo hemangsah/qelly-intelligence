@@ -18,7 +18,8 @@
   root.dataset.themeReady='true';
   // The build embeds a sanitized snapshot of the authoritative route registry
   // before this blocking script. Route identity is set before the first paint.
-  const route=(location.hash||'').replace(/^#\/?/,'').split(/[/?#]/)[0]||'feature-universe';
+  const resolveRoute=window.__QELLY_PREPAINT_RESOLVE_ROUTE__;
+  const route=typeof resolveRoute==='function'?resolveRoute(location.hash):((location.hash||'').replace(/^#\/?/,'').split(/[/?#]/)[0]||'market');
   root.dataset.prepaintRoute=route;
   // Fetch only this route's local critical resources while its module graph is
   // still loading. Preload does not apply CSS or alter the stylesheet cascade.

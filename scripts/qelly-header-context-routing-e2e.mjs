@@ -5,7 +5,10 @@ import {startServer} from './release-a5-evidence-server.mjs';
 const out='preview/header-context-routing-e2e';await mkdir(out,{recursive:true});
 const server=await startServer({port:0,host:'127.0.0.1'}),site='http://127.0.0.1:'+server.port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.QELLY_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
-const results=[];let active;
+const results=[],aliasResults=[],navigationResults=[];let active;
+const aliasCases=[['#/quant-calculator?source=legacy','calculator-center'],['#/methodology/verify','qelly-verify'],['#/evidence-methodology','qelly-verify'],['#/market?view=evidence-methodology','qelly-verify'],['#/market?view=qelly-verify','qelly-verify'],['#/market?view=decision-maker','decision-provenance']];
+async function settled(page,expected){await page.waitForFunction(route=>document.documentElement.dataset.appReady==='true'&&document.querySelector('#main')?.getAttribute('aria-busy')==='false'&&document.querySelector('#main')?.dataset.productionRoute===route&&document.documentElement.dataset.routeIdentity===route,expected,{timeout:30000});}
+async function dexReady(page){await settled(page,'dex-discovery');await page.locator('.q-dx-page [data-dex-brief]').waitFor({state:'visible'});assert.match(await page.locator('.q-dx-capabilities').innerText(),/No pool, pair or token feed/);}
 try{
  for(const authenticated of [false,true])for(const appearance of ['dark','light'])for(const width of [1440,390]){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:appearance,reducedMotion:'reduce',serviceWorkers:'block'});let blockedWrites=0;
@@ -45,11 +48,39 @@ try{
    await page.screenshot({path:out+'/'+route+'-'+authenticated+'-'+appearance+'-'+width+'.png',fullPage:true});
    results.push({authenticated,appearance,width,journey:route,expected,canonicalRoute:true,...geometry,protectedWrites:0,realAuthenticationTested:false});
   }
+  if(!authenticated){
+   for(const [hash,expected] of aliasCases){
+    // A different query forces a document navigation, not a hash-only change.
+    await page.goto(site+'/?aliasProbe='+encodeURIComponent(hash)+hash,{waitUntil:'domcontentloaded'});
+    await settled(page,expected);
+    assert.equal(await page.locator('html').getAttribute('data-prepaint-route'),expected);
+    assert.equal(await page.locator('html').getAttribute('data-prepaint-header'),'canonical');
+    aliasResults.push({appearance,width,hash,expected,prepaintCanonical:true,settledCanonical:true});
+   }
+   // Last alias opens Decision. Reproduce the original hash-only transition,
+   // then exercise history, reload, and a real DEX in-app Chat link.
+   const timeOrigin=await page.evaluate(()=>performance.timeOrigin);
+   await page.evaluate(()=>{location.hash='#/dex-discovery';});
+   await dexReady(page);
+   assert.equal(await page.evaluate(()=>performance.timeOrigin),timeOrigin);
+   await page.goBack();await settled(page,'decision-provenance');
+   assert.equal(await page.locator('.q-dx-page').count(),0);
+   await page.goForward();await dexReady(page);
+   await page.reload({waitUntil:'domcontentloaded'});await dexReady(page);
+   await page.locator('.q-dx-page a[href="#/news-research"]').first().click();
+   await settled(page,'news-research');
+   assert.equal(await page.locator('.q-dx-page').count(),0);
+   await page.goBack();await dexReady(page);
+   assert.equal(blockedWrites,0);
+   await page.screenshot({path:out+'/dex-navigation-'+appearance+'-'+width+'.png',fullPage:true});
+   navigationResults.push({appearance,width,hashOnly:true,backForward:true,reload:true,realInAppChatLink:true,protectedWrites:0});
+  }
   await context.close();active=null;
  }
 }catch(error){await active?.screenshot({path:out+'/failure.png',fullPage:true}).catch(()=>{});throw error;}
 finally{
- await writeFile(out+'/report.json',JSON.stringify({sourceSha:process.env.QELLY_SCREEN_EVIDENCE_SHA,status:results.length===40?'passed':'failed',results,isolatedUiSessionFixtures:true,realAuthenticationTested:false,newProvidersEnabled:false,numericalEnginesChanged:false,securityConfigurationChanged:false},null,2)+'\n');
+ await writeFile(out+'/report.json',JSON.stringify({sourceSha:process.env.QELLY_SCREEN_EVIDENCE_SHA,status:results.length===40&&aliasResults.length===24&&navigationResults.length===4?'passed':'failed',results,aliasResults,navigationResults,isolatedUiSessionFixtures:true,realAuthenticationTested:false,newProvidersEnabled:false,numericalEnginesChanged:false,securityConfigurationChanged:false},null,2)+'\n');
  await browser.close();await new Promise(r=>server.server.close(r));await new Promise(r=>server.evidenceUpstream.server.close(r));
 }
-console.log(JSON.stringify({cases:results.length,passed:true,realAuthenticationTested:false}));
+assert.equal(aliasResults.length,24);assert.equal(navigationResults.length,4);
+console.log(JSON.stringify({cases:results.length,aliasCases:aliasResults.length,navigationCases:navigationResults.length,passed:true,realAuthenticationTested:false}));

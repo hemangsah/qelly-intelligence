@@ -1,4 +1,4 @@
-const ROUTE_ALIASES=Object.freeze({
+export const ROUTE_ALIASES=Object.freeze({
   'quant-calculator':'calculator-center'
 });
 
@@ -30,4 +30,12 @@ export function buildHashRoute(route,asset=null,query=null){
   const params=query instanceof URLSearchParams?query:new URLSearchParams(query??undefined);
   const suffix=params.toString()?`?${params}`:'';
   return `#/${encodedRoute}${encodedAsset}${suffix}`;
+}
+
+// Shared route identity for shell presentation, independent of auth/permission gates.
+export function canonicalRouteName(hash,{fallback='market'}={}){
+  try{
+    if(/^#\/?status(?:[/?]|$)/.test(String(hash??'')))return 'platform-readiness';
+    return parseHashRoute(hash,{fallback}).route;
+  }catch{return fallback;}
 }

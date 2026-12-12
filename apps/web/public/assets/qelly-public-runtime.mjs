@@ -1,4 +1,5 @@
 import {productCategories,routeIdentityFor} from './route-registry.mjs';
+import {canonicalRouteName} from './hash-route-state.mjs';
 
 const config=window.__QELLY_CONFIG__||{};
 const initialHash=location.hash;
@@ -8,7 +9,7 @@ let headerRetryCount=0;
 let sessionState={authenticated:false,sync:'off'};
 
 const escapeHtml=(value)=>String(value??'').replace(/[&<>'"]/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
-const routeFromHash=()=>location.hash.replace(/^#\/?/,'').split('?')[0].split('/')[0]||'market';
+const routeFromHash=()=>canonicalRouteName(location.hash);
 const apiUrl=(path)=>config.apiBaseUrl?new URL(path,`${String(config.apiBaseUrl).replace(/\/$/,'')}/`).toString():path;
 const requestJson=async(path)=>{const response=await fetch(apiUrl(path),{credentials:'include',headers:{Accept:'application/json'},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(body?.error?.message||`Request failed (${response.status})`),{status:response.status,code:body?.error?.code});return body;};
 const navigate=(route,query='')=>{location.hash=`#/${route}${query?`?${query}`:''}`;};
